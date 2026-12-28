@@ -36,6 +36,7 @@ type(scope): subject
 | `build` | Build system or dependencies |
 | `ci` | Continuous integration |
 | `chore` | Maintenance |
+| `revert` | Undo an earlier commit |
 
 Common scopes: `web`, `api`, `docs`, `specs`, or a minigame id such as `MG-001`.
 
