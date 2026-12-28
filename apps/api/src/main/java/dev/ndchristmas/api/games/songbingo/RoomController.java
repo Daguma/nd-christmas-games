@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -41,8 +42,10 @@ class RoomController {
     private final JoinAttemptLimiter limiter;
 
     private final RoomStreams streams;
+    private final CardGenerator cards;
 
-    RoomController(RoomRegistry rooms, JoinAttemptLimiter limiter, RoomStreams streams) {
+    RoomController(RoomRegistry rooms, JoinAttemptLimiter limiter, RoomStreams streams, CardGenerator cards) {
+        this.cards = cards;
         this.streams = streams;
         this.rooms = rooms;
         this.limiter = limiter;
@@ -92,6 +95,14 @@ class RoomController {
             @RequestBody NameRequest request) {
         Seat host = hostSeat(code, token);
         host.room().appointReferee(request.name());
+        return changed(host);
+    }
+
+    @PostMapping("/{code}/games")
+    @ResponseStatus(HttpStatus.CREATED)
+    RoomView start(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token) {
+        Seat host = hostSeat(code, token);
+        host.room().start(cards);
         return changed(host);
     }
 

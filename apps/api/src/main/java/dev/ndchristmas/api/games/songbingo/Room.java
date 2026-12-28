@@ -2,10 +2,13 @@ package dev.ndchristmas.api.games.songbingo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** One Song Bingo room. Every access is synchronized: phones act on it at the same time. */
 class Room {
@@ -18,10 +21,24 @@ class Room {
     record Participant(String token, String name, boolean host) {
     }
 
+    static final int MIN_SONGS = 20;
+    static final int MIN_PLAYERS = 3;
+
+    enum State {
+        LOBBY, ROUND
+    }
+
+    /** {@code id} is the song's place in the list, which cannot change while the game runs. */
+    record Song(int id, String title) {
+    }
+
     private final String code;
     private final List<Participant> participants = new ArrayList<>();
     private List<String> songs = List.of();
     private Participant referee;
+    private State state = State.LOBBY;
+    /** Card of each player by token; the referee has none. */
+    private Map<String, List<Song>> cards = Map.of();
 
     Room(String code, String hostName) {
         this.code = code;
@@ -33,6 +50,9 @@ class Room {
     }
 
     synchronized Participant join(String requestedName) {
+        if (state != State.LOBBY) {
+            throw RoomException.gameStarted();
+        }
         String name = validName(requestedName);
         if (named(name).isPresent()) {
             throw RoomException.nameTaken();
@@ -52,17 +72,19 @@ class Room {
 
     /** Replaces the list, or leaves it untouched when the new one is over a limit. */
     synchronized void saveSongs(List<String> titles) {
+        requireLobby();
         if (titles == null) {
             throw RoomException.songsRequired();
         }
         Set<String> seen = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         List<String> cleaned = new ArrayList<>();
         for (String title : titles) {
-            String stripped = title == null ? "" : title.strip();
+            String stripped = TypedText.clean(title);
+            String compared = TypedText.comparable(title);
             if (stripped.length() > MAX_TITLE_LENGTH) {
                 throw RoomException.titleTooLong(MAX_TITLE_LENGTH);
             }
-            if (!stripped.isEmpty() && seen.add(stripped)) {
+            if (!compared.isEmpty() && seen.add(compared)) {
                 cleaned.add(stripped);
             }
         }
@@ -77,6 +99,7 @@ class Room {
     }
 
     synchronized void appointReferee(String requestedName) {
+        requireLobby();
         Participant appointed = named(validName(requestedName)).orElseThrow(RoomException::participantNotFound);
         if (appointed.host()) {
             throw RoomException.hostCannotReferee();
@@ -88,13 +111,54 @@ class Room {
         return Optional.ofNullable(referee);
     }
 
+    /** Deals every player a card, or changes nothing when the game cannot start yet. */
+    synchronized void start(CardGenerator generator) {
+        requireLobby();
+        if (songs.isEmpty()) {
+            throw RoomException.songsMissing();
+        }
+        if (songs.size() < MIN_SONGS) {
+            throw RoomException.notEnoughSongs(MIN_SONGS);
+        }
+        if (referee == null) {
+            throw RoomException.refereeRequired();
+        }
+        List<Participant> players = participants.stream().filter(p -> !p.equals(referee)).toList();
+        if (players.size() < MIN_PLAYERS) {
+            throw RoomException.notEnoughPlayers(MIN_PLAYERS);
+        }
+        List<Song> numbered = IntStream.range(0, songs.size()).mapToObj(i -> new Song(i, songs.get(i))).toList();
+        List<List<Song>> dealt = generator.generate(numbered, players.size());
+        cards = IntStream.range(0, players.size())
+            .boxed()
+            .collect(Collectors.toUnmodifiableMap(i -> players.get(i).token(), dealt::get));
+        state = State.ROUND;
+    }
+
+    synchronized State state() {
+        return state;
+    }
+
+    synchronized Optional<List<Song>> card(Participant participant) {
+        return Optional.ofNullable(cards.get(participant.token()));
+    }
+
+    private void requireLobby() {
+        if (state != State.LOBBY) {
+            throw RoomException.gameRunning();
+        }
+    }
+
     private Optional<Participant> named(String name) {
-        return participants.stream().filter(p -> p.name().equalsIgnoreCase(name)).findFirst();
+        String wanted = TypedText.comparable(name);
+        return participants.stream()
+            .filter(p -> TypedText.comparable(p.name()).equalsIgnoreCase(wanted))
+            .findFirst();
     }
 
     private static String validName(String name) {
-        String stripped = name == null ? "" : name.strip();
-        if (stripped.isEmpty()) {
+        String stripped = TypedText.clean(name);
+        if (TypedText.comparable(name).isEmpty()) {
             throw RoomException.nameRequired();
         }
         if (stripped.length() > MAX_NAME_LENGTH) {

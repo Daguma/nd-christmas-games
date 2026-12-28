@@ -1,5 +1,6 @@
 package dev.ndchristmas.api.games.songbingo;
 
+import java.security.SecureRandom;
 import java.time.Clock;
 
 import org.springframework.context.annotation.Bean;
@@ -13,5 +14,10 @@ class SongBingoConfig {
     @Bean
     Clock clock() {
         return Clock.systemUTC();
+    }
+
+    @Bean
+    CardGenerator cardGenerator() {
+        return new CardGenerator(new SecureRandom());
     }
 }

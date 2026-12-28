@@ -66,6 +66,32 @@ class RoomException extends RuntimeException {
         return new RoomException(HttpStatus.CONFLICT, "host-cannot-referee", "The host cannot be the referee.");
     }
 
+    static RoomException gameStarted() {
+        return new RoomException(HttpStatus.CONFLICT, "game-started", "The game has already started.");
+    }
+
+    static RoomException gameRunning() {
+        return new RoomException(HttpStatus.CONFLICT, "game-running", "Wait until the game has finished.");
+    }
+
+    static RoomException songsMissing() {
+        return new RoomException(HttpStatus.CONFLICT, "songs-missing", "Create a song list first.");
+    }
+
+    static RoomException notEnoughSongs(int minSongs) {
+        return new RoomException(HttpStatus.CONFLICT, "not-enough-songs",
+            "The list needs at least " + minSongs + " different songs.");
+    }
+
+    static RoomException refereeRequired() {
+        return new RoomException(HttpStatus.CONFLICT, "referee-required", "Choose a referee first.");
+    }
+
+    static RoomException notEnoughPlayers(int minPlayers) {
+        return new RoomException(HttpStatus.CONFLICT, "not-enough-players",
+            "At least " + minPlayers + " players are needed, besides the referee.");
+    }
+
     HttpStatus status() {
         return status;
     }
