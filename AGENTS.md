@@ -6,3 +6,11 @@
 - Run checks with Nx: `npx nx test <project>`, `npx nx build <project>`, `npx nx lint web`.
 - Test first; keep each task in one focused commit (`feat(MG-NNN): ...`).
 - Repository artifacts (code, specs, docs, commits) are written in English.
+
+## Git workflow
+
+- The base branch is always `main`. Never commit directly to `main`.
+- Start every feature or fix on its own branch from an up-to-date `main`, named `<type>/<short-slug>` (e.g. `feat/tailwind-web`, `fix/api-cors`).
+- Commits follow Conventional Commits: `type(scope): subject`. Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `build`, `ci`, `perf`, `style`. Scopes: `web`, `api`, `docs`, `specs`, `MG-NNN`. A husky `commit-msg` hook runs commitlint and rejects anything else.
+- One reviewable work unit per commit, including its tests and docs.
+- When the branch is done, push it and open a PR to `main`. A human approves the merge; agents never merge.

@@ -44,3 +44,12 @@ npm run spec:new -- "Guess the Christmas carol someone is humming"
 Creates `specs/minigames/NNN-<slug>/{spec,plan,tasks}.md`. With an AI agent, use
 `/new-minigame-spec <description>` (Claude Code or Pi) to draft the full spec.
 See [specs/README.md](specs/README.md) for the workflow.
+
+## Git workflow
+
+- `main` is the base branch; work happens on a branch from `main` named `<type>/<short-slug>` (e.g. `feat/tailwind-web`).
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): subject`, e.g. `feat(web): add tailwind`. A husky `commit-msg` hook (installed by `npm install`) runs commitlint and rejects invalid messages.
+- One reviewable work unit per commit, with its tests and docs.
+- When the branch is done, push it and open a PR to `main`; a human approves the merge.
+
+See the [contributing guide](apps/docs/docs/contributing.md) for details.
