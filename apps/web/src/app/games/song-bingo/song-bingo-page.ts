@@ -3,11 +3,12 @@ import { ActivatedRoute } from '@angular/router';
 import { Card } from './card/card';
 import { Entry } from './entry/entry';
 import { Lobby } from './lobby/lobby';
+import { RefereeConsole } from './referee-console/referee-console';
 import { normaliseCode } from './room-code';
 import { SongBingoStore } from './song-bingo.store';
 
 @Component({
-  imports: [Card, Entry, Lobby],
+  imports: [Card, Entry, Lobby, RefereeConsole],
   selector: 'xg-song-bingo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -22,9 +23,11 @@ import { SongBingoStore } from './song-bingo.store';
     </div>
 
     @if (store.snapshot(); as room) {
-      <!-- Only players in a game get a card. The referee's console is still to come. -->
+      <!-- In a game only players get a card, and only the referee gets the numbered song list. -->
       @if (room.card) {
         <xg-song-bingo-card [room]="room" />
+      } @else if (room.songList) {
+        <xg-song-bingo-referee-console [room]="room" />
       } @else {
         <xg-song-bingo-lobby [room]="room" />
       }
