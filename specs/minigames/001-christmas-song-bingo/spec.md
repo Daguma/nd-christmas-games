@@ -20,7 +20,7 @@ Christmas Song Bingo is bingo played with song titles instead of numbers. One pe
 - Players: minimum 3, including the host; no maximum
 - Referee: one person, other than the host, who calls the songs and moves the draw on; holds no card and does not count towards the 3 players
 - Ages: 6 and up
-- Devices: one device per player
+- Devices: one device per player, all on the same local network
 - Duration: depends on the list size and the referee's pace; a round lasts until its bingo
 - Materials: a song list and something outside the game to play or sing the songs. No camera or microphone.
 
@@ -33,7 +33,7 @@ Christmas Song Bingo is bingo played with song titles instead of numbers. One pe
 5. A referee, who is not the host, joins the game. With at least 3 players, the host starts the game, and each player receives an automatically generated card with 9 songs from the list. Nobody else can join from then on.
 6. The referee calls out, plays or sings a song outside the game.
 7. The referee records its title in the game, and every player sees it.
-8. Players mark the drawn songs on their cards.
+8. Players mark the drawn songs on their cards, and can unmark them.
 9. A player calls "line" or "bingo"; the game also calls it for a player who has not noticed.
 10. Calls are checked in the order they were made. The first valid one wins the prize.
 11. The first valid bingo ends the round.
@@ -46,7 +46,10 @@ Christmas Song Bingo is bingo played with song titles instead of numbers. One pe
 - A song list needs at least 20 different songs.
 - A line is one horizontal row of 3 songs. Columns and diagonals do not count.
 - A call is valid only if every song marked in the line or card has been drawn.
-- When a player has marked a whole row or the whole card, the game calls line or bingo for them.
+- When a player has marked a whole row or the whole card and has not called it after 5 seconds, the game calls line or bingo for them. Unmarking within those 5 seconds cancels it. The same wrong marks are never called twice by the game.
+- A player can unmark a song, except while their call is being checked.
+- The referee can undo the last recorded song. Prizes already confirmed stay.
+- The game gives the verdict of each call and the referee confirms it.
 - Calls are checked one by one in the order they were made. A false call is rejected and penalised, and the next one is checked. If none is valid, the round continues.
 - Each round has two prizes: the first valid line (1 point) and the first valid bingo (3 points).
 - A player who makes a false call cannot call again until the next song is drawn. This also applies to a call the game made for them.
@@ -59,7 +62,7 @@ Christmas Song Bingo is bingo played with song titles instead of numbers. One pe
 - A song is drawn at most once per round. A drawn song can still be marked later.
 - The scoreboard adds up the lines and bingos of each player over all rounds. It is ordered by score, highest first; players with the same score are ordered alphabetically.
 - Names cannot be repeated in a room.
-- A player who disconnects during a round cannot take part again until the next round, and then returns under the same conditions.
+- A player who is disconnected for more than 30 seconds during a round cannot take part again until the next round, and then returns under the same conditions.
 
 ## User stories
 
@@ -101,14 +104,14 @@ Christmas Song Bingo is bingo played with song titles instead of numbers. One pe
 - **AC21** (US6): Given no pending call is valid, when the check ends, then the round continues.
 - **AC22** (US6): Given the line prize has been won, when another line is completed in the same round, then no further line prize is awarded.
 - **AC23** (US6): Given a valid bingo, when it is confirmed, then the round ends.
-- **AC24** (US7): Given a player has marked all 3 songs of a row, when the line prize is available and they have not called it, then the game calls line for them.
-- **AC25** (US7): Given a player has marked all 9 songs, when they have not called bingo, then the game calls bingo for them.
+- **AC24** (US7): Given a player has marked all 3 songs of a row and the line prize is available, when 5 seconds pass without them calling it, then the game calls line for them.
+- **AC25** (US7): Given a player has marked all 9 songs, when 5 seconds pass without them calling bingo, then the game calls bingo for them.
 - **AC26** (US8): Given a round has ended, when the scoreboard is shown, then it lists every player with their lines, bingos and score, highest score first.
 - **AC27** (US8): Given players with the same score, when the scoreboard is shown, then they appear in alphabetical order.
 - **AC28** (US8): Given wins from earlier rounds, when a later round ends, then the scoreboard shows the totals of all rounds, counting 1 point per line and 3 per bingo.
 - **AC29** (US4, US6): Given a finished round, when the host starts a new one, then every connected player gets a new card, no song counts as drawn and both prizes are available.
-- **AC30** (US9): Given a pending call, when the referee reviews it, then they see which of its marked songs have been drawn and can confirm or reject it.
-- **AC31** (US10): Given a player who disconnected during a round, when they reconnect before it ends, then they cannot mark or call in that round.
+- **AC30** (US9): Given a pending call, when the referee reviews it, then they see which of its marked songs have been drawn and the game's verdict, and confirming it applies that verdict.
+- **AC31** (US10): Given a player disconnected for more than 30 seconds during a round, when they reconnect before it ends, then they cannot mark or call in that round.
 - **AC32** (US10): Given that player, when the next round starts, then they receive a new card and keep their name and score.
 - **AC33** (US1, US9): Given a room, when the host tries to be the referee, then they cannot.
 - **AC34** (US4, US9): Given a referee in the room, when the game starts, then the referee gets no card, cannot call line or bingo and does not count towards the 3 players.
@@ -122,6 +125,13 @@ Christmas Song Bingo is bingo played with song titles instead of numbers. One pe
 - **AC42** (US8): Given a finished game, when a new one starts in the same room, then every player's lines, bingos and score are zero.
 - **AC43** (US9): Given the referee has disconnected, when the game is in progress, then no song is drawn until the referee returns or the host appoints another.
 - **AC44** (US9): Given the referee has disconnected during a game, when a person who is not playing joins with the code and the host appoints them, then they become the referee, hold no card and the draw can continue with the songs already drawn.
+
+- **AC45** (US4): Given a marked song, when the player unmarks it, then it is no longer marked.
+- **AC46** (US6): Given a player's call is being checked, when they try to unmark a song, then the mark stays.
+- **AC47** (US7): Given the game is about to call for a player, when they unmark a song of that row or card within 5 seconds, then no call is made.
+- **AC48** (US7): Given the game's call for some marks was rejected, when those marks stay unchanged, then the game does not call them again.
+- **AC49** (US9): Given a round with drawn songs and no call being checked, when the referee undoes the last one, then it no longer counts as drawn.
+- **AC50** (US10): Given a player disconnected for 30 seconds or less, when they reconnect, then they continue the round with the same card and marks.
 
 ## Accessibility and devices
 
@@ -145,6 +155,7 @@ Both come from decisions of the requester and were approved together with this s
 ## Out of scope
 
 - Playing on a single shared device.
+- Playing over the internet; public hosting is a separate, later project.
 - Ready-made song lists and keeping lists after the room is closed.
 - Player accounts, ads and collection of personal data.
 - Camera or microphone use, including recognising songs by sound.

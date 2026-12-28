@@ -9,11 +9,30 @@ created: 2026-12-28
 
 # MG-001: Christmas Song Bingo – tasks
 
-<!--
-SDD rule: derive tasks from plan.md. Each task links the acceptance criteria it covers,
-starts with a failing test, and is small enough for one reviewable commit.
--->
+Do them in order. Each task starts with a failing test for its acceptance criteria and ends in one commit (`feat(MG-001): ...`).
 
-- [ ] T1 (AC1): TODO
-- [ ] T2: Register MG-001 in the API catalog and the web routes.
-- [ ] T3: Document the game in the docs site (apps/docs).
+## Back-end (apps/api)
+
+- [ ] T1 (AC1, AC2, AC3, AC4, AC5, AC6): Create a room with its code and join it with a unique name.
+- [ ] T2 (AC6, AC11): Stream per-participant snapshots over SSE and reject host actions from others.
+- [ ] T3 (AC9, AC33, AC41): Save and reuse the song list and appoint the referee.
+- [ ] T4 (AC7, AC8, AC10, AC12, AC13, AC34, AC35): Generate cards and start a game under its conditions.
+- [ ] T5 (AC14, AC15, AC16, AC17, AC49): Record and undo drawn songs.
+- [ ] T6 (AC18, AC19, AC20, AC21, AC22, AC23, AC30, AC37, AC45, AC46): Mark, unmark, call, and resolve calls with penalties.
+- [ ] T7 (AC24, AC25, AC36, AC47, AC48): Call automatically after 5 seconds.
+- [ ] T8 (AC26, AC27, AC28, AC29, AC38, AC42): Keep the scoreboard, start new rounds and finish a game.
+- [ ] T9 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Handle disconnections of players, host and referee.
+
+## Front-end (apps/web)
+
+- [ ] T10 (AC1, AC2, AC3, AC4, AC5, AC6, AC7): Add the route, the snapshot store and the create/join screen.
+- [ ] T11 (AC8, AC9, AC10, AC11, AC33, AC35, AC41): Build the lobby with the song list editor and referee choice.
+- [ ] T12 (AC12, AC18, AC19, AC20, AC21, AC22, AC23, AC24, AC25, AC45, AC46, AC47, AC48): Build the card with marking, calls and results.
+- [ ] T13 (AC14, AC15, AC16, AC17, AC30, AC36, AC37, AC49): Build the referee console.
+- [ ] T14 (AC26, AC27, AC28, AC29, AC38, AC42): Build the scoreboard.
+- [ ] T15 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Show connection loss, return and room closure.
+
+## Release
+
+- [ ] T16: Register MG-001 in the catalog with no player maximum, link it from the home page and serve the app on the local network.
+- [ ] T17: Document the game and how to play it on the home network (apps/docs), and run the manual phone, tablet and desktop check, including accessibility.
