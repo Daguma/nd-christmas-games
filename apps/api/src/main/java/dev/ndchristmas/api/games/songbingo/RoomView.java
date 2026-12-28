@@ -13,7 +13,9 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
         @JsonInclude(JsonInclude.Include.NON_NULL) CallView call,
         @JsonInclude(JsonInclude.Include.NON_NULL) CallQueue.Resolved lastCall,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<Integer> marks,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean penalised) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean penalised,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean out,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean refereeAway) {
 
     /** The call being checked. Only the referee gets the songs and the verdict. */
     record CallView(int id, String player, CallQueue.Kind kind,
@@ -50,7 +52,9 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
                 room.scoreboard(),
                 room.currentCall().map(call -> CallView.of(call, referee)).orElse(null),
                 room.lastCall().orElse(null),
-                plays ? room.marks(you) : null, plays ? room.isPenalised(you) : null);
+                plays ? room.marks(you) : null, plays ? room.isPenalised(you) : null,
+                plays ? room.isOut(you) : null,
+                room.state() != Room.State.LOBBY ? room.isRefereeAway() : null);
         }
     }
 

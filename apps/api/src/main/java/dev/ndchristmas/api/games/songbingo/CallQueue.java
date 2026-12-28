@@ -201,6 +201,14 @@ class CallQueue {
         return Optional.ofNullable(lastResolved);
     }
 
+    /** Withdraws the calls and countdowns of a player who is out of the round. */
+    void drop(Room.Participant player) {
+        List.copyOf(countdowns.keySet()).stream()
+            .filter(claim -> claim.player().equals(player))
+            .forEach(this::stop);
+        pending.removeIf(call -> call.caller().equals(player));
+    }
+
     /** Forgets the calls, countdowns, penalties and prizes of the round that ended. */
     void newRound() {
         stopAll();

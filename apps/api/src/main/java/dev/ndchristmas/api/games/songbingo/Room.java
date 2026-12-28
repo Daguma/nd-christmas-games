@@ -2,6 +2,7 @@ package dev.ndchristmas.api.games.songbingo;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,8 @@ class Room {
     static final int MAX_NAME_LENGTH = 20;
     static final int MAX_TITLE_LENGTH = 100;
     static final int MAX_SONGS = 500;
+    /** The game has no player limit; this one only protects the server. */
+    static final int MAX_PARTICIPANTS = 100;
 
     /** {@code token} is secret: it goes only into the participant's own cookie. */
     record Participant(String token, String name, boolean host) {
@@ -52,6 +55,15 @@ class Room {
     /** Ids marked by each player, by token. */
     private final Map<String, Set<Integer>> marks = new HashMap<>();
     private final CallQueue calls;
+    private final Presence presence;
+    /** Tokens of those playing the current game; empty in the lobby. */
+    private Set<String> roster = Set.of();
+    /** Tokens of the players who were away too long to go on with this round. */
+    private final Set<String> out = new HashSet<>();
+    /** Dissolved: the host did not come back. */
+    private boolean closed;
+    /** Whether a task that is running changed what the phones see. */
+    private boolean dirty;
     /** Tells the room's phones about what changed without a request from any of them. */
     private final Consumer<Room> changed;
     /** Prizes confirmed in this game, oldest first. */
@@ -60,21 +72,44 @@ class Room {
     Room(String code, String hostName, DelayedTasks tasks, Consumer<Room> changed) {
         this.code = code;
         this.changed = changed;
-        this.calls = new CallQueue((delay, task) -> tasks.schedule(delay, () -> runCountdown(task)));
-        participants.add(new Participant(newToken(), validName(hostName), true));
+        DelayedTasks guarded = (delay, task) -> tasks.schedule(delay, () -> runTimed(task));
+        this.calls = new CallQueue(guarded);
+        this.presence = new Presence(guarded);
+        Participant host = new Participant(newToken(), validName(hostName), true);
+        participants.add(host);
+        // A room whose host never listens expires like one whose host left.
+        presence.await(host, Presence.HOST_GRACE, this::dissolve);
     }
 
     String code() {
         return code;
     }
 
+    /**
+     * A join repeated by a phone that already holds the seat of that name gets the same seat back.
+     * Only the secret token proves that: a name alone never takes a seat.
+     */
+    synchronized Participant join(String requestedName, String token) {
+        String wanted = TypedText.comparable(requestedName);
+        return participant(token)
+            .filter(seat -> !closed && TypedText.comparable(seat.name()).equalsIgnoreCase(wanted))
+            .orElseGet(() -> join(requestedName));
+    }
+
+    /** During a game somebody can only join to stand in for a referee who is away. */
     synchronized Participant join(String requestedName) {
-        if (state != State.LOBBY) {
+        if (closed) {
+            throw RoomException.roomNotFound();
+        }
+        if (state != State.LOBBY && !isRefereeAway()) {
             throw RoomException.gameStarted();
         }
         String name = validName(requestedName);
         if (named(name).isPresent()) {
             throw RoomException.nameTaken();
+        }
+        if (participants.size() >= MAX_PARTICIPANTS) {
+            throw RoomException.roomFull(MAX_PARTICIPANTS);
         }
         Participant participant = new Participant(newToken(), name, false);
         participants.add(participant);
@@ -117,13 +152,53 @@ class Room {
         return songs;
     }
 
+    /** In the lobby anyone but the host; during a game only a stand-in for an absent referee. */
     synchronized void appointReferee(String requestedName) {
-        requireLobby();
+        if (state != State.LOBBY && !isRefereeAway()) {
+            throw RoomException.gameRunning();
+        }
         Participant appointed = named(validName(requestedName)).orElseThrow(RoomException::participantNotFound);
         if (appointed.host()) {
             throw RoomException.hostCannotReferee();
         }
+        if (roster.contains(appointed.token())) {
+            throw RoomException.playerCannotReferee();
+        }
         referee = appointed;
+    }
+
+    synchronized boolean isRefereeAway() {
+        return referee != null && !presence.isConnected(referee);
+    }
+
+    /** A first stream opened. Returns whether that changes what the others see. */
+    synchronized boolean connected(Participant participant) {
+        boolean back = isRefereeDuringGame(participant) && !presence.isConnected(participant);
+        presence.connected(participant);
+        return back;
+    }
+
+    /** The last stream closed. Returns whether that changes what the others see. */
+    synchronized boolean disconnected(Participant participant) {
+        if (closed || !presence.isConnected(participant)) {
+            return false;
+        }
+        presence.disconnected(participant);
+        if (participant.host()) {
+            presence.await(participant, Presence.HOST_GRACE, this::dissolve);
+        }
+        if (state == State.ROUND && cards.containsKey(participant.token())) {
+            awaitPlayer(participant);
+        }
+        return isRefereeDuringGame(participant);
+    }
+
+    synchronized boolean isOut(Participant player) {
+        return out.contains(player.token());
+    }
+
+    synchronized boolean isClosed() {
+        return closed;
     }
 
     synchronized Optional<Participant> referee() {
@@ -145,6 +220,7 @@ class Room {
         if (players().size() < MIN_PLAYERS) {
             throw RoomException.notEnoughPlayers(MIN_PLAYERS);
         }
+        roster = players().stream().map(Participant::token).collect(Collectors.toUnmodifiableSet());
         deal(generator);
     }
 
@@ -164,6 +240,7 @@ class Room {
         }
         clearRound();
         cards = Map.of();
+        roster = Set.of();
         wins.clear();
         firstSongId += songs.size();
         state = State.LOBBY;
@@ -174,13 +251,18 @@ class Room {
         return Scoreboard.of(players().stream().map(Participant::name).toList(), wins);
     }
 
+    /** In a game, those it started with; in the lobby, everyone who would play the next one. */
     private List<Participant> players() {
-        return participants.stream().filter(p -> !p.equals(referee)).toList();
+        return participants.stream()
+            .filter(p -> roster.isEmpty() ? !p.equals(referee) : roster.contains(p.token()))
+            .toList();
     }
 
     private void clearRound() {
         drawn.clear();
         marks.clear();
+        out.clear();
+        presence.stopAll(Presence.PLAYER_GRACE);
         calls.newRound();
     }
 
@@ -191,6 +273,29 @@ class Room {
             .boxed()
             .collect(Collectors.toUnmodifiableMap(i -> players.get(i).token(), dealt::get));
         state = State.ROUND;
+        // Whoever is away gets a card too, and as long as anyone else to come back for it.
+        players.forEach(this::awaitPlayer);
+    }
+
+    private void awaitPlayer(Participant player) {
+        presence.await(player, Presence.PLAYER_GRACE, () -> {
+            if (state == State.ROUND) {
+                out.add(player.token());
+                calls.drop(player);
+                dirty = true;
+            }
+        });
+    }
+
+    private void dissolve() {
+        closed = true;
+        calls.newRound();
+        presence.stopAll(Presence.PLAYER_GRACE);
+        dirty = true;
+    }
+
+    private boolean isRefereeDuringGame(Participant participant) {
+        return state != State.LOBBY && participant.equals(referee);
     }
 
     synchronized void draw(Integer songId) {
@@ -255,6 +360,7 @@ class Room {
         if (callId == null) {
             throw RoomException.callIdRequired();
         }
+        requireReferee();
         calls.confirm(callId).ifPresent(win -> {
             wins.add(win);
             if (win.kind() == CallQueue.Kind.BINGO) {
@@ -292,14 +398,18 @@ class Room {
     }
 
     /** Publishes outside the lock: snapshots are taken channel first, room second. */
-    private void runCountdown(Runnable countdown) {
-        boolean called;
+    private void runTimed(Runnable task) {
+        boolean publish;
         synchronized (this) {
+            if (closed) {
+                return;
+            }
+            dirty = false;
             int before = calls.lastId();
-            countdown.run();
-            called = calls.lastId() != before;
+            task.run();
+            publish = dirty || calls.lastId() != before;
         }
-        if (called) {
+        if (publish) {
             changed.accept(this);
         }
     }
@@ -313,8 +423,15 @@ class Room {
     /** The one gate for changing the drawn songs, recording and undoing alike. */
     private void requireOpenDraw() {
         requireRound();
+        requireReferee();
         if (!calls.isEmpty()) {
             throw RoomException.checkingCall();
+        }
+    }
+
+    private void requireReferee() {
+        if (isRefereeAway()) {
+            throw RoomException.refereeAway();
         }
     }
 
@@ -326,7 +443,11 @@ class Room {
 
     private List<Song> requireCard(Participant player) {
         requireRound();
-        return card(player).orElseThrow(RoomException::notPlayer);
+        List<Song> card = card(player).orElseThrow(RoomException::notPlayer);
+        if (isOut(player)) {
+            throw RoomException.outOfRound();
+        }
+        return card;
     }
 
     private void requireOwnSong(Participant player, int songId) {

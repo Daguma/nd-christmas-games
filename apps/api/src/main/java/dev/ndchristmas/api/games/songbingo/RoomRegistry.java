@@ -15,6 +15,8 @@ class RoomRegistry {
     /** No look-alikes (0/O, 1/I), so a code can be read aloud and typed without doubts. */
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 6;
+    /** Only protects the server: a room nobody hosts expires within a minute. */
+    static final int MAX_ROOMS = 100;
 
     private final Map<String, Room> rooms = new ConcurrentHashMap<>();
     private final RandomGenerator random = new SecureRandom();
@@ -27,11 +29,16 @@ class RoomRegistry {
         this.streams = streams;
     }
 
-    Room create(String hostName) {
-        Room room;
-        do {
-            room = new Room(newCode(), hostName, tasks, streams::publish);
-        } while (rooms.putIfAbsent(room.code(), room) != null);
+    synchronized Room create(String hostName) {
+        if (rooms.size() >= MAX_ROOMS) {
+            throw RoomException.tooManyRooms();
+        }
+        String code = newCode();
+        while (rooms.containsKey(code)) {
+            code = newCode();
+        }
+        Room room = new Room(code, hostName, tasks, this::changed);
+        rooms.put(code, room);
         return room;
     }
 
@@ -41,6 +48,16 @@ class RoomRegistry {
             throw RoomException.roomNotFound();
         }
         return room;
+    }
+
+    /** A dissolved room frees its code before its phones are told. */
+    private void changed(Room room) {
+        if (room.isClosed()) {
+            rooms.remove(room.code(), room);
+            streams.close(room);
+        } else {
+            streams.publish(room);
+        }
     }
 
     private String newCode() {

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 /** Starting a game: its conditions, the cards and what closes once it runs. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(InlineSending.class)
 class GameStartTests {
 
     private static final String ROOMS = "/api/song-bingo/rooms";
@@ -179,6 +181,8 @@ class GameStartTests {
         Family family = new Family(ana, join(ana.code(), "Luis"), join(ana.code(), "Marta"), join(ana.code(), "Rita"));
         saveSongs(ana, 20).andExpect(status().isOk());
         appoint(ana, "Rita").andExpect(status().isOk());
+        // A referee without an open stream counts as away.
+        watch(family.rita());
         return family;
     }
 

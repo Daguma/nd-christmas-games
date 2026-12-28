@@ -70,7 +70,7 @@ class RoomController {
 
     @PostMapping("/{code}/participants")
     ResponseEntity<RoomView> join(@PathVariable String code, @RequestBody NameRequest request,
-            HttpServletRequest http) {
+            @CookieValue(name = COOKIE, required = false) String token, HttpServletRequest http) {
         String address = http.getRemoteAddr();
         if (limiter.isBlocked(address)) {
             throw RoomException.tooManyAttempts();
@@ -82,7 +82,7 @@ class RoomController {
             limiter.recordFailure(address);
             throw notFound;
         }
-        Room.Participant participant = room.join(request.name());
+        Room.Participant participant = room.join(request.name(), token);
         streams.publish(room);
         return joined(room, participant);
     }
