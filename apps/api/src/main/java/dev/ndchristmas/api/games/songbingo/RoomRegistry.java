@@ -19,10 +19,18 @@ class RoomRegistry {
     private final Map<String, Room> rooms = new ConcurrentHashMap<>();
     private final RandomGenerator random = new SecureRandom();
 
+    private final DelayedTasks tasks;
+    private final RoomStreams streams;
+
+    RoomRegistry(DelayedTasks tasks, RoomStreams streams) {
+        this.tasks = tasks;
+        this.streams = streams;
+    }
+
     Room create(String hostName) {
         Room room;
         do {
-            room = new Room(newCode(), hostName);
+            room = new Room(newCode(), hostName, tasks, streams::publish);
         } while (rooms.putIfAbsent(room.code(), room) != null);
         return room;
     }

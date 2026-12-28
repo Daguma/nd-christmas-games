@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -45,12 +46,16 @@ class Room {
     private final List<Song> drawn = new ArrayList<>();
     /** Ids marked by each player, by token. */
     private final Map<String, Set<Integer>> marks = new HashMap<>();
-    private final CallQueue calls = new CallQueue();
+    private final CallQueue calls;
+    /** Tells the room's phones about what changed without a request from any of them. */
+    private final Consumer<Room> changed;
     /** Prizes confirmed in this game, oldest first. */
     private final List<CallQueue.Win> wins = new ArrayList<>();
 
-    Room(String code, String hostName) {
+    Room(String code, String hostName, DelayedTasks tasks, Consumer<Room> changed) {
         this.code = code;
+        this.changed = changed;
+        this.calls = new CallQueue((delay, task) -> tasks.schedule(delay, () -> runCountdown(task)));
         participants.add(new Participant(newToken(), validName(hostName), true));
     }
 
@@ -156,7 +161,7 @@ class Room {
             throw RoomException.alreadyDrawn();
         }
         drawn.add(song);
-        calls.songDrawn();
+        calls.songDrawn(drawn);
     }
 
     synchronized void undoLastDraw() {
@@ -179,6 +184,7 @@ class Room {
     synchronized void mark(Participant player, int songId) {
         requireOwnSong(player, songId);
         marks.computeIfAbsent(player.token(), token -> new LinkedHashSet<>()).add(songId);
+        marksChanged(player);
     }
 
     /** Marks stay put while their owner's call is being checked. */
@@ -188,6 +194,7 @@ class Room {
             throw RoomException.ownCallPending();
         }
         marks.getOrDefault(player.token(), new LinkedHashSet<>()).remove(songId);
+        marksChanged(player);
     }
 
     synchronized List<Integer> marks(Participant player) {
@@ -233,6 +240,23 @@ class Room {
 
     synchronized Optional<List<Song>> card(Participant participant) {
         return Optional.ofNullable(cards.get(participant.token()));
+    }
+
+    private void marksChanged(Participant player) {
+        calls.marked(player, cards.get(player.token()), Set.copyOf(marks(player)), drawn);
+    }
+
+    /** Publishes outside the lock: snapshots are taken channel first, room second. */
+    private void runCountdown(Runnable countdown) {
+        boolean called;
+        synchronized (this) {
+            int before = calls.lastId();
+            countdown.run();
+            called = calls.lastId() != before;
+        }
+        if (called) {
+            changed.accept(this);
+        }
     }
 
     private void requireLobby() {

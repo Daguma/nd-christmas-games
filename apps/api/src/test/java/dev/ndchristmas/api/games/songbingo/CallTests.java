@@ -20,7 +20,11 @@ import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,12 +34,26 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Marking cards, calling line or bingo and checking the calls. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(CallTests.Time.class)
 class CallTests {
 
     private static final String ROOMS = "/api/song-bingo/rooms";
 
+    @TestConfiguration
+    static class Time {
+
+        @Bean
+        @Primary
+        FakeTasks fakeTasks() {
+            return new FakeTasks();
+        }
+    }
+
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private FakeTasks time;
 
     private record Seat(String code, Cookie cookie) {
     }
@@ -94,7 +112,8 @@ class CallTests {
         assertThat(JsonPath.<List<Integer>>read(referees, "$.call.songs[*].id")).containsExactlyElementsOf(row);
         assertThat(JsonPath.<List<Boolean>>read(referees, "$.call.songs[*].drawn")).containsExactly(true, true, true);
         assertThat(JsonPath.<Boolean>read(referees, "$.call.valid")).isTrue();
-        assertThat(snapshot(family.marta())).contains("\"player\":\"Luis\"").doesNotContain("\"valid\"", "\"marks\":[" + row.get(0));
+        assertThat(snapshot(family.marta())).contains("\"player\":\"Luis\"")
+            .doesNotContain("\"songs\"", "\"valid\"", "\"marks\":[" + row.get(0));
 
         int other = IntStream.range(0, 20).filter(id -> !row.contains(id)).findFirst().orElseThrow();
         refused(as(family.rita(), json(post(path(family.rita(), "draws")), "{\"songId\":" + other + "}")),
@@ -267,6 +286,26 @@ class CallTests {
 
         assertThat(snapshots(stream)).isEqualTo(published);
         assertThat(JsonPath.<Boolean>read(snapshot(family.luis()), "$.penalised")).isFalse();
+    }
+
+    @Test
+    void theGameCallsForADistractedPlayerAndTellsEveryone() throws Exception {
+        Family family = started();
+        List<Integer> luis = card(family.luis());
+        List<Integer> marta = card(family.marta());
+        luis.subList(0, 3).forEach(song -> mark(family.luis(), song));
+        marta.subList(0, 3).forEach(song -> mark(family.marta(), song));
+        unmark(family.marta(), marta.get(0)).andExpect(status().isOk());
+        MockHttpServletResponse stream = watch(family.rita());
+        long published = snapshots(stream);
+
+        time.advance(5_000);
+
+        assertThat(snapshots(stream)).isEqualTo(published + 1);
+        assertThat(JsonPath.<String>read(snapshot(family.rita()), "$.call.player")).isEqualTo("Luis");
+        assertThat(JsonPath.<String>read(snapshot(family.marta()), "$.state")).isEqualTo("CHECKING");
+        confirm(family.rita()).andExpect(jsonPath("$.lastCall.accepted").value(false));
+        assertThat(JsonPath.<Boolean>read(snapshot(family.luis()), "$.penalised")).isTrue();
     }
 
     private Family started() throws Exception {
