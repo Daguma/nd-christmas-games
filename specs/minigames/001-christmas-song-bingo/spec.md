@@ -3,7 +3,7 @@ spec_id: MG-001
 sidebar_label: "Spec"
 sidebar_position: 1
 title: "Christmas Song Bingo"
-status: approved
+status: in-progress
 created: 2026-12-28
 ---
 
