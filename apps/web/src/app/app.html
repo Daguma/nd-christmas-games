@@ -1,21 +1,20 @@
-<a
-  class="skip-link absolute -top-40 left-2 z-10 rounded-lg bg-accent px-4 py-3 text-on-accent focus:top-2"
-  href="#main"
-  >Skip to content</a
->
+<!-- Off-screen until focused. Kept unformatted so the link text has no surrounding whitespace. -->
+<!-- prettier-ignore -->
+<a href="#main"
+   class="skip-link absolute -top-40 left-2 z-10 rounded-lg bg-accent px-4 py-3 text-on-accent focus:top-2">Skip to content</a>
 
-<header class="bg-accent px-[clamp(1rem,4vw,2rem)] py-4">
-  <a class="text-[1.5rem] font-bold text-on-accent no-underline" href="/">🎄 Christmas Games</a>
+<header class="bg-accent px-gutter py-4">
+  <a class="text-brand font-bold text-on-accent no-underline" href="/">🎄 Christmas Games</a>
 </header>
 
 <main
   id="main"
   tabindex="-1"
-  class="mx-auto w-full max-w-6xl flex-1 px-[clamp(1rem,4vw,2rem)] py-6 focus:outline-none"
+  class="mx-auto w-full max-w-6xl flex-1 px-gutter py-6 focus:outline-none"
 >
   <router-outlet />
 </main>
 
-<footer class="border-t border-border px-[clamp(1rem,4vw,2rem)] py-4 text-[0.875rem]">
-  <p class="my-[1em]">Made for playing together this Christmas.</p>
+<footer class="border-t border-border px-gutter py-4 text-footer">
+  <p class="my-paragraph">Made for playing together this Christmas.</p>
 </footer>

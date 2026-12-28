@@ -3,6 +3,19 @@
 /* Theme tokens exposed as utilities (bg-accent, text-on-accent, border-border...). */
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Font sizes only (no paired line-height): text-brand, text-lead... */
+  --text-brand: 1.5rem;
+  --text-page-title: 2rem;
+  --text-lead: 1.125rem;
+  --text-card-title: 1.25rem;
+  --text-footer: 0.875rem;
+
+  /* Horizontal page padding shared by header, main and footer (px-gutter). */
+  --spacing-gutter: clamp(1rem, 4vw, 2rem);
+  /* Preflight removes default margins; these restore the browser rhythm (my-paragraph...). */
+  --spacing-page-title: 0.67em;
+  --spacing-paragraph: 1em;
 }
 
 @theme inline {
@@ -40,12 +53,20 @@
 }
 
 @layer base {
+  /* Preflight hides the mobile tap highlight; revert to the browser default as touch feedback. */
+  html {
+    -webkit-tap-highlight-color: revert;
+  }
+
   body {
     background: var(--bg);
     color: var(--text);
   }
 
-  /* Preflight removes link underlines; keep links recognizable by default. */
+  /*
+   * No `color: inherit` here: preflight already sets it on links. It also removes underlines,
+   * so restore them to keep links recognizable by default.
+   */
   a {
     text-decoration-line: underline;
   }

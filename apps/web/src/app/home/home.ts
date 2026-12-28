@@ -6,10 +6,11 @@ type LoadState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'xg-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Custom elements are inline by default; the page content needs a block box.
   host: { class: 'block' },
   template: `
-    <h1 class="my-[0.67em] text-[2rem] font-bold">Family minigames</h1>
-    <p class="my-[1em] text-[1.125rem]">Pick a game and play together on any phone, tablet or computer.</p>
+    <h1 class="my-page-title text-page-title font-bold">Family minigames</h1>
+    <p class="my-paragraph text-lead">Pick a game and play together on any phone, tablet or computer.</p>
 
     @switch (state()) {
       @case ('loading') {
@@ -29,7 +30,7 @@ type LoadState = 'loading' | 'ready' | 'error';
           >
             @for (game of games(); track game.id) {
               <li class="rounded-2xl border-2 border-border bg-surface px-5 py-4">
-                <h2 class="mb-2 text-[1.25rem] font-bold">{{ game.title }}</h2>
+                <h2 class="mb-2 text-card-title font-bold">{{ game.title }}</h2>
                 <p>{{ game.minPlayers }}–{{ game.maxPlayers }} players</p>
               </li>
             }

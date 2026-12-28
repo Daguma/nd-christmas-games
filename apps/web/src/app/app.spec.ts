@@ -19,6 +19,7 @@ describe('App shell', () => {
 
     const skip = el.querySelector('a.skip-link');
     expect(skip?.getAttribute('href')).toBe('#main');
+    expect(skip?.textContent).toBe('Skip to content');
     expect(el.querySelector('header')).not.toBeNull();
     expect(el.querySelector('main#main')?.getAttribute('tabindex')).toBe('-1');
     expect(el.querySelector('footer')).not.toBeNull();
