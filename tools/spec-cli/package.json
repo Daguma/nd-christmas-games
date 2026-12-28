@@ -1,0 +1,22 @@
+{
+  "name": "@nd-christmas-games/spec-cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SDD helper: scaffolds minigame specs from a short description.",
+  "bin": {
+    "spec-new": "./bin/spec-new.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "nx": {
+    "name": "spec-cli",
+    "targets": {
+      "test": {
+        "command": "node --test test/*.test.mjs",
+        "options": { "cwd": "tools/spec-cli" }
+      }
+    }
+  }
+}
