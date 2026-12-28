@@ -11,7 +11,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameCatalog {
 
-    private final List<GameSummary> games = List.of();
+    private final List<GameSummary> games = List.of(
+        // The game has no player maximum.
+        new GameSummary("MG-001", "christmas-song-bingo", "Christmas Song Bingo", 3, null));
 
     public List<GameSummary> all() {
         return games;

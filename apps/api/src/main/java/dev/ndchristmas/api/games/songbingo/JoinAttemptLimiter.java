@@ -11,8 +11,8 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * Slows down code guessing. Only wrong codes count: behind the dev proxy every phone shares one
- * address, and joining correctly must never be throttled by the family's own traffic.
+ * Slows down code guessing, one phone at a time (see {@link ClientAddress}). Only wrong codes
+ * count: joining correctly must never be throttled by the family's own traffic.
  */
 @Component
 class JoinAttemptLimiter {

@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { PlatformLocation } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +18,8 @@ import { RoomSnapshot } from '../song-bingo.models';
 import { differentSongs } from './song-list';
 
 const MIN_SONGS = 20;
+/** Names that mean "this same device", useless on any other. */
+const LOCAL_HOST = /^(localhost|.+\.localhost|127(\.\d+){3}|\[::1\]|::1|0\.0\.0\.0)$/;
 
 type Action = 'songs' | 'referee' | 'start';
 
@@ -35,10 +37,18 @@ type Action = 'songs' | 'referee' | 'start';
     </h2>
 
     @if (setup()) {
-      <p class="mb-1">Invite your family with this link:</p>
-      <p class="mb-4 break-all rounded-lg border-2 border-border bg-surface px-3 py-2 select-all" data-testid="invitation-link">
-        {{ link() }}
-      </p>
+      @if (link(); as invitation) {
+        <p class="mb-1">Invite your family with this link:</p>
+        <p class="mb-4 break-all rounded-lg border-2 border-border bg-surface px-3 py-2 select-all" data-testid="invitation-link">
+          {{ invitation }}
+        </p>
+      } @else {
+        <!-- The host's seat belongs to this address, so the room has to be created again. -->
+        <p class="mb-4 border-l-4 border-accent pl-3 font-bold" data-testid="local-address">
+          Phones cannot open a localhost link. Open the game with this computer's network address (for example
+          http://192.168.1.20:4200) and create the room again there.
+        </p>
+      }
     }
 
     <p class="mb-2">People in the room:</p>
@@ -119,14 +129,20 @@ type Action = 'songs' | 'referee' | 'start';
 })
 export class Lobby {
   private readonly api = inject(SongBingoApi);
-  private readonly document = inject(DOCUMENT);
+  private readonly location = inject(PlatformLocation);
 
   readonly room = input.required<RoomSnapshot>();
 
   protected readonly setup = computed(() => this.room().you.host && this.room().state === 'LOBBY');
-  protected readonly link = computed(
-    () => `${this.document.location.origin}/games/christmas-song-bingo?code=${this.room().code}`,
-  );
+  /** `null` when the page's own address would not work on another device. */
+  protected readonly link = computed(() => {
+    const { protocol, hostname, port } = this.location;
+    if (LOCAL_HOST.test(hostname)) {
+      return null;
+    }
+    const origin = `${protocol}//${hostname}${port ? `:${port}` : ''}`;
+    return `${origin}/games/christmas-song-bingo?code=${this.room().code}`;
+  });
 
   /** What the host typed; snapshots never overwrite it. Until then the saved list shows. */
   protected readonly draft = signal<string | null>(null);

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { Home } from './home';
 
 describe('Home', () => {
@@ -9,7 +10,7 @@ describe('Home', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Home],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -30,6 +31,22 @@ describe('Home', () => {
     expect(items.length).toBe(1);
     expect(items[0].textContent).toContain('Gift hunt');
     expect(items[0].textContent).toContain('2–6 players');
+  });
+
+  it('links each card to its game and shows an open-ended player count', async () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    http.expectOne('/api/games').flush([
+      { id: 'MG-001', slug: 'christmas-song-bingo', title: 'Christmas Song Bingo', minPlayers: 3, maxPlayers: null },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const link = el.querySelector('ul[aria-label="Minigames"] a');
+    expect(link?.getAttribute('href')).toBe('/games/christmas-song-bingo');
+    expect(link?.textContent?.trim()).toBe('Christmas Song Bingo');
+    expect(el.querySelector('li p')?.textContent?.trim()).toBe('3+ players');
   });
 
   it('shows an empty state when no minigames exist yet', async () => {

@@ -19,6 +19,8 @@ npm start        # Angular app on http://localhost:4200, proxies /api to the API
 npm run docs     # this site on http://localhost:3000
 ```
 
+To play from phones on the home network, see [Christmas Song Bingo](./song-bingo.md#run-it-on-the-home-network-windows).
+
 ## Checks
 
 ```bash

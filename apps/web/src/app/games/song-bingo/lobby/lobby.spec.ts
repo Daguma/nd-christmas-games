@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { MOCK_PLATFORM_LOCATION_CONFIG } from '@angular/common/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RoomSnapshot } from '../song-bingo.models';
@@ -14,8 +15,18 @@ describe('Song Bingo lobby', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<Lobby>;
 
+  /** Where the page was opened; read when the component is created. */
+  let address: string;
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    address = 'http://192.168.1.20:4200/';
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: MOCK_PLATFORM_LOCATION_CONFIG, useFactory: () => ({ startUrl: address }) },
+      ],
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -61,9 +72,23 @@ describe('Song Bingo lobby', () => {
 
     expect(text('h2')).toBe('Room code: ABC234');
     const link = find('[data-testid="invitation-link"]');
-    expect(link.textContent?.trim()).toBe(`${location.origin}/games/christmas-song-bingo?code=ABC234`);
+    expect(link.textContent?.trim()).toBe('http://192.168.1.20:4200/games/christmas-song-bingo?code=ABC234');
     expect(link.classList).toContain('select-all');
   });
+
+  it.each(['http://localhost:4200/', 'http://127.0.0.1:4200/', 'http://[::1]:4200/'])(
+    'asks for the network address instead of giving a link that only works here: %s',
+    async (url) => {
+      address = url;
+      await open();
+
+      expect(find('[data-testid="invitation-link"]')).toBeNull();
+      expect(text('[data-testid="local-address"]')).toBe(
+        "Phones cannot open a localhost link. Open the game with this computer's network address " +
+          '(for example http://192.168.1.20:4200) and create the room again there.',
+      );
+    },
+  );
 
   it('shows a player only who is in and who the referee is (AC11)', async () => {
     await open({ you: luis, referee: 'Marta', songs: undefined });

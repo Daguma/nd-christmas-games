@@ -39,6 +39,7 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 
 ## Release
 
-- [ ] T16: Register MG-001 in the catalog with no player maximum, link it from the home page and serve the app on the local network.
+- [x] T16: Register MG-001 in the catalog with no player maximum, link it from the home page and serve the app on the local network.
   - From the T1 review: behind the dev proxy all phones share one address, so 30 wrong codes block everyone for a minute. Fix this when serving on the network, and test that correct joins are not counted.
 - [ ] T17: Document the game and how to play it on the home network (apps/docs), and run the manual phone, tablet and desktop check, including accessibility.
+  - Pending: the guide is written (`apps/docs/docs/song-bingo.md`); the manual check, listed there as a checklist, has not been run on real devices.

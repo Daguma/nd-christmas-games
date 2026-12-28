@@ -71,7 +71,7 @@ class RoomController {
     @PostMapping("/{code}/participants")
     ResponseEntity<RoomView> join(@PathVariable String code, @RequestBody NameRequest request,
             @CookieValue(name = COOKIE, required = false) String token, HttpServletRequest http) {
-        String address = http.getRemoteAddr();
+        String address = ClientAddress.of(http);
         if (limiter.isBlocked(address)) {
             throw RoomException.tooManyAttempts();
         }
