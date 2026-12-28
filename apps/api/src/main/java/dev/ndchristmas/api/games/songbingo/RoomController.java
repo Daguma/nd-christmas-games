@@ -1,20 +1,22 @@
 package dev.ndchristmas.api.games.songbingo;
 
-import java.util.List;
-
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping(RoomController.PATH)
@@ -26,20 +28,13 @@ class RoomController {
     record NameRequest(String name) {
     }
 
-    record ParticipantView(String name, boolean host) {
-
-        static ParticipantView of(Room.Participant participant) {
-            return new ParticipantView(participant.name(), participant.host());
-        }
-    }
-
-    record RoomView(String code, ParticipantView you, List<ParticipantView> participants) {
-    }
-
     private final RoomRegistry rooms;
     private final JoinAttemptLimiter limiter;
 
-    RoomController(RoomRegistry rooms, JoinAttemptLimiter limiter) {
+    private final RoomStreams streams;
+
+    RoomController(RoomRegistry rooms, JoinAttemptLimiter limiter, RoomStreams streams) {
+        this.streams = streams;
         this.rooms = rooms;
         this.limiter = limiter;
     }
@@ -64,14 +59,23 @@ class RoomController {
             limiter.recordFailure(address);
             throw notFound;
         }
-        return joined(room, room.join(request.name()));
+        Room.Participant participant = room.join(request.name());
+        streams.publish(room);
+        return joined(room, participant);
+    }
+
+    @GetMapping(path = "/{code}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    SseEmitter watch(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token) {
+        Room room = rooms.find(code);
+        return streams.subscribe(room, room.participant(token).orElseThrow(RoomException::notInRoom));
     }
 
     @ExceptionHandler
-    ProblemDetail rejected(RoomException exception) {
+    ResponseEntity<ProblemDetail> rejected(RoomException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.status(), exception.getMessage());
         problem.setProperty("reason", exception.reason());
-        return problem;
+        // Set explicitly: the event stream only accepts text/event-stream, and errors are still JSON.
+        return ResponseEntity.status(exception.status()).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
     }
 
     private static ResponseEntity<RoomView> joined(Room room, Room.Participant you) {
@@ -83,7 +87,6 @@ class RoomController {
             .build();
         return ResponseEntity.status(HttpStatus.CREATED)
             .header(HttpHeaders.SET_COOKIE, cookie.toString())
-            .body(new RoomView(room.code(), ParticipantView.of(you),
-                room.participants().stream().map(ParticipantView::of).toList()));
+            .body(RoomView.of(room, you));
     }
 }

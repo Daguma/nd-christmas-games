@@ -14,8 +14,8 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 ## Back-end (apps/api)
 
 - [x] T1 (AC1, AC2, AC3, AC4, AC5, AC6): Create a room with its code and join it with a unique name.
-- [ ] T2 (AC6, AC11): Stream per-participant snapshots over SSE and reject host actions from others.
-- [ ] T3 (AC9, AC33, AC41): Save and reuse the song list and appoint the referee.
+- [x] T2 (AC6): Stream per-participant snapshots over SSE.
+- [ ] T3 (AC9, AC11, AC33, AC41): Save and reuse the song list and appoint the referee, as host only.
 - [ ] T4 (AC7, AC8, AC10, AC12, AC13, AC34, AC35): Generate cards and start a game under its conditions.
 - [ ] T5 (AC14, AC15, AC16, AC17, AC49): Record and undo drawn songs.
 - [ ] T6 (AC18, AC19, AC20, AC21, AC22, AC23, AC30, AC37, AC45, AC46): Mark, unmark, call, and resolve calls with penalties.
