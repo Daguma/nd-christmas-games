@@ -269,6 +269,50 @@ class CallTests {
     }
 
     @Test
+    void winsAndTheLastCallNameTheSongsTheyStoodFor() throws Exception {
+        Family family = started();
+        List<Integer> row = card(family.luis()).subList(6, 9);
+        row.forEach(song -> draw(family, song));
+        row.forEach(song -> mark(family.luis(), song));
+        call(family.luis(), "LINE");
+
+        confirm(family.rita()).andExpect(jsonPath("$.lastCall.songs.length()").value(3));
+
+        String told = snapshot(family.marta());
+        assertThat(JsonPath.<List<Integer>>read(told, "$.wins[0].songs")).containsExactlyElementsOf(row);
+        assertThat(JsonPath.<List<Integer>>read(told, "$.lastCall.songs")).containsExactlyElementsOf(row);
+        // A rejected call names the songs it claimed too.
+        List<Integer> martas = card(family.marta());
+        martas.forEach(song -> mark(family.marta(), song));
+        call(family.marta(), "BINGO");
+        confirm(family.rita()).andExpect(jsonPath("$.lastCall.accepted").value(false));
+        assertThat(JsonPath.<List<Integer>>read(snapshot(family.luis()), "$.lastCall.songs"))
+            .containsExactlyElementsOf(martas);
+    }
+
+    @Test
+    void eachPlayerLearnsWhetherTheirOwnCallIsStillPending() throws Exception {
+        Family family = started();
+        for (Seat player : List.of(family.luis(), family.marta())) {
+            card(player).subList(0, 3).forEach(song -> mark(player, song));
+        }
+        assertThat(JsonPath.<Boolean>read(snapshot(family.luis()), "$.ownCallPending")).isFalse();
+
+        call(family.luis(), "LINE").andExpect(jsonPath("$.ownCallPending").value(true));
+        call(family.marta(), "LINE");
+
+        // Queued behind Luis's, and already pending.
+        assertThat(JsonPath.<Boolean>read(snapshot(family.marta()), "$.ownCallPending")).isTrue();
+        assertThat(JsonPath.<Boolean>read(snapshot(family.ana()), "$.ownCallPending")).isFalse();
+        assertThat(snapshot(family.rita())).doesNotContain("ownCallPending");
+
+        confirm(family.rita());
+
+        assertThat(JsonPath.<Boolean>read(snapshot(family.luis()), "$.ownCallPending")).isFalse();
+        assertThat(JsonPath.<Boolean>read(snapshot(family.marta()), "$.ownCallPending")).isTrue();
+    }
+
+    @Test
     void anIncompleteOrImpossibleCallIsRefusedWithoutPenalty() throws Exception {
         Family family = family();
         refused(call(family.luis(), "LINE"), 409, "no-round");

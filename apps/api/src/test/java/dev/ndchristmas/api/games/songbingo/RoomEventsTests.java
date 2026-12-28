@@ -110,7 +110,8 @@ class RoomEventsTests {
 
         streams.heartbeat();
 
-        assertThat(stream.getContentAsString()).contains(":heartbeat");
+        // A named event, not a comment: the page's EventSource never sees comments.
+        assertThat(stream.getContentAsString()).containsPattern("event:heartbeat\ndata: ?\\{}\n\n");
     }
 
     private Seat create(String name) throws Exception {

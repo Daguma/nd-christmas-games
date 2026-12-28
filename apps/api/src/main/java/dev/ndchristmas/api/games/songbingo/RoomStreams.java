@@ -116,7 +116,10 @@ class RoomStreams {
         write(due);
     }
 
-    /** A comment line: invisible to the page, but it reveals phones that silently went away. */
+    /**
+     * Reveals phones that silently went away. A named event rather than a comment, so that the
+     * page can tell a silent connection from a quiet room.
+     */
     @Scheduled(fixedRateString = "${song-bingo.heartbeat:5s}", initialDelayString = "${song-bingo.heartbeat:5s}")
     void heartbeat() {
         channels.forEach((code, channel) -> {
@@ -202,7 +205,8 @@ class RoomStreams {
                     event = subscriber.snapshot;
                     subscriber.snapshot = null;
                 } else if (subscriber.heartbeat) {
-                    event = SseEmitter.event().comment("heartbeat");
+                    // EventSource drops an event without data.
+                    event = SseEmitter.event().name("heartbeat").data("{}");
                     subscriber.heartbeat = false;
                 } else if (subscriber.farewell != null) {
                     event = subscriber.farewell;
