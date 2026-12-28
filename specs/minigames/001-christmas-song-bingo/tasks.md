@@ -14,14 +14,15 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 ## Back-end (apps/api)
 
 - [x] T1 (AC1, AC2, AC3, AC4, AC5, AC6): Create a room with its code and join it with a unique name.
-- [ ] T2 (AC6, AC11): Stream per-participant snapshots over SSE and reject host actions from others.
-- [ ] T3 (AC9, AC33, AC41): Save and reuse the song list and appoint the referee.
+- [x] T2 (AC6): Stream per-participant snapshots over SSE.
+- [ ] T3 (AC9, AC11, AC33, AC41): Save and reuse the song list and appoint the referee, as host only.
 - [ ] T4 (AC7, AC8, AC10, AC12, AC13, AC34, AC35): Generate cards and start a game under its conditions.
 - [ ] T5 (AC14, AC15, AC16, AC17, AC49): Record and undo drawn songs.
 - [ ] T6 (AC18, AC19, AC20, AC21, AC22, AC23, AC30, AC37, AC45, AC46): Mark, unmark, call, and resolve calls with penalties.
 - [ ] T7 (AC24, AC25, AC36, AC47, AC48): Call automatically after 5 seconds.
 - [ ] T8 (AC26, AC27, AC28, AC29, AC38, AC42): Keep the scoreboard, start new rounds and finish a game.
 - [ ] T9 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Handle disconnections of players, host and referee.
+  - From the T2 review: cap streams per participant, send off the request and scheduler threads so one stalled phone cannot block a room, and test stream cleanup and shutdown.
   - From the T1 review: remove idle rooms, cap room creation and participants, and let a retried join recover its own seat.
 
 ## Front-end (apps/web)

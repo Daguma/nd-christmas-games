@@ -2,6 +2,7 @@ package dev.ndchristmas.api.games.songbingo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** One Song Bingo room. Every access is synchronized: phones act on it at the same time. */
@@ -33,6 +34,10 @@ class Room {
         Participant participant = new Participant(newToken(), name, false);
         participants.add(participant);
         return participant;
+    }
+
+    synchronized Optional<Participant> participant(String token) {
+        return participants.stream().filter(p -> p.token().equals(token)).findFirst();
     }
 
     synchronized List<Participant> participants() {

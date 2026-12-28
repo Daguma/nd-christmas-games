@@ -18,6 +18,10 @@ class RoomException extends RuntimeException {
         return new RoomException(HttpStatus.NOT_FOUND, "room-not-found", "There is no room with that code.");
     }
 
+    static RoomException notInRoom() {
+        return new RoomException(HttpStatus.UNAUTHORIZED, "not-in-room", "You are not in this room.");
+    }
+
     static RoomException nameRequired() {
         return new RoomException(HttpStatus.BAD_REQUEST, "name-required", "Choose a name.");
     }
