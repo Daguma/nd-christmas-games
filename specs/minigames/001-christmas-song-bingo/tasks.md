@@ -31,7 +31,7 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 
 - [x] T10 (AC1, AC2, AC3, AC4, AC5, AC6, AC7): Add the route, the snapshot store and the create/join screen.
 - [x] T11 (AC8, AC9, AC10, AC11, AC33, AC35, AC41): Build the lobby with the song list editor and referee choice.
-- [ ] T12 (AC12, AC18, AC19, AC20, AC21, AC22, AC23, AC24, AC25, AC45, AC46, AC47, AC48): Build the card with marking, calls and results.
+- [x] T12 (AC12, AC18, AC19, AC20, AC21, AC22, AC23, AC24, AC25, AC45, AC46, AC47, AC48): Build the card with marking, calls and results.
 - [ ] T13 (AC14, AC15, AC16, AC17, AC30, AC36, AC37, AC49): Build the referee console.
 - [ ] T14 (AC26, AC27, AC28, AC29, AC38, AC42): Build the scoreboard.
 - [ ] T15 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Show connection loss, return and room closure.

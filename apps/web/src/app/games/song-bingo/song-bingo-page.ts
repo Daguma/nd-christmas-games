@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { Card } from './card/card';
 import { Entry } from './entry/entry';
 import { Lobby } from './lobby/lobby';
 import { normaliseCode } from './room-code';
 import { SongBingoStore } from './song-bingo.store';
 
 @Component({
-  imports: [Entry, Lobby],
+  imports: [Card, Entry, Lobby],
   selector: 'xg-song-bingo-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -21,7 +22,12 @@ import { SongBingoStore } from './song-bingo.store';
     </div>
 
     @if (store.snapshot(); as room) {
-      <xg-song-bingo-lobby [room]="room" />
+      <!-- Only players in a game get a card. The referee's console is still to come. -->
+      @if (room.card) {
+        <xg-song-bingo-card [room]="room" />
+      } @else {
+        <xg-song-bingo-lobby [room]="room" />
+      }
     } @else if (store.roomCode(); as code) {
       <p class="mb-4">Returning to room {{ code }}…</p>
       <button type="button" class="min-h-11 rounded-lg border-2 border-text px-4 py-2 font-bold" (click)="store.reset()">
