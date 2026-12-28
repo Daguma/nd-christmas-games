@@ -1,0 +1,21 @@
+/* Christmas palette; contrast checked against white and dark backgrounds. */
+:root {
+  --ifm-color-primary: #a4161a;
+  --ifm-color-primary-dark: #941417;
+  --ifm-color-primary-darker: #8b1316;
+  --ifm-color-primary-darkest: #720f12;
+  --ifm-color-primary-light: #b4181d;
+  --ifm-color-primary-lighter: #bd191e;
+  --ifm-color-primary-lightest: #d61d23;
+  --ifm-code-font-size: 95%;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #ff8a8e;
+  --ifm-color-primary-dark: #ff6a6f;
+  --ifm-color-primary-darker: #ff5a60;
+  --ifm-color-primary-darkest: #ff2a31;
+  --ifm-color-primary-light: #ffaaad;
+  --ifm-color-primary-lighter: #ffbabd;
+  --ifm-color-primary-lightest: #ffeaeb;
+}
