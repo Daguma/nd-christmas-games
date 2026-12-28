@@ -116,6 +116,60 @@ class RoomException extends RuntimeException {
         return new RoomException(HttpStatus.CONFLICT, "nothing-drawn", "No song has been drawn yet.");
     }
 
+    static RoomException notPlayer() {
+        return new RoomException(HttpStatus.FORBIDDEN, "not-player", "Only players with a card can do that.");
+    }
+
+    static RoomException songNotOnCard() {
+        return new RoomException(HttpStatus.NOT_FOUND, "song-not-on-card", "That song is not on your card.");
+    }
+
+    static RoomException ownCallPending() {
+        return new RoomException(HttpStatus.CONFLICT, "own-call-pending",
+            "Your marks stay while your call is being checked.");
+    }
+
+    static RoomException checkingCall() {
+        return new RoomException(HttpStatus.CONFLICT, "checking-call", "Wait until the call has been checked.");
+    }
+
+    static RoomException callKindRequired() {
+        return new RoomException(HttpStatus.BAD_REQUEST, "call-kind-required", "Call LINE or BINGO.");
+    }
+
+    static RoomException lineIncomplete() {
+        return new RoomException(HttpStatus.CONFLICT, "line-incomplete", "Mark a whole row first.");
+    }
+
+    static RoomException bingoIncomplete() {
+        return new RoomException(HttpStatus.CONFLICT, "bingo-incomplete", "Mark the whole card first.");
+    }
+
+    static RoomException callPenalised() {
+        return new RoomException(HttpStatus.CONFLICT, "call-penalised",
+            "Wait for the next song before calling again.");
+    }
+
+    static RoomException prizeTaken() {
+        return new RoomException(HttpStatus.CONFLICT, "prize-taken", "That prize has already been won.");
+    }
+
+    static RoomException alreadyCalled() {
+        return new RoomException(HttpStatus.CONFLICT, "already-called", "You have already called that.");
+    }
+
+    static RoomException noCall() {
+        return new RoomException(HttpStatus.CONFLICT, "no-call", "No call is waiting.");
+    }
+
+    static RoomException callIdRequired() {
+        return new RoomException(HttpStatus.BAD_REQUEST, "call-id-required", "Say which call you are confirming.");
+    }
+
+    static RoomException staleCall() {
+        return new RoomException(HttpStatus.CONFLICT, "stale-call", "That call has already been checked.");
+    }
+
     HttpStatus status() {
         return status;
     }

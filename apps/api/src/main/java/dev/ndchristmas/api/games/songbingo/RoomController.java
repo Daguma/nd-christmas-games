@@ -1,5 +1,6 @@
 package dev.ndchristmas.api.games.songbingo;
 
+import java.util.Arrays;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +38,12 @@ class RoomController {
     }
 
     record DrawRequest(Integer songId) {
+    }
+
+    record CallRequest(String kind) {
+    }
+
+    record ConfirmationRequest(Integer callId) {
     }
 
     private record Seat(Room room, Room.Participant participant) {
@@ -124,6 +131,46 @@ class RoomController {
         Seat referee = refereeSeat(code, token);
         referee.room().undoLastDraw();
         return changed(referee);
+    }
+
+    @PutMapping("/{code}/marks/{songId}")
+    RoomView mark(@PathVariable String code, @PathVariable int songId,
+            @CookieValue(name = COOKIE, required = false) String token) {
+        Seat player = seat(code, token);
+        player.room().mark(player.participant(), songId);
+        return changed(player);
+    }
+
+    @DeleteMapping("/{code}/marks/{songId}")
+    RoomView unmark(@PathVariable String code, @PathVariable int songId,
+            @CookieValue(name = COOKIE, required = false) String token) {
+        Seat player = seat(code, token);
+        player.room().unmark(player.participant(), songId);
+        return changed(player);
+    }
+
+    @PostMapping("/{code}/calls")
+    @ResponseStatus(HttpStatus.CREATED)
+    RoomView call(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token,
+            @RequestBody CallRequest request) {
+        Seat player = seat(code, token);
+        player.room().call(player.participant(), kind(request.kind()));
+        return changed(player);
+    }
+
+    @PostMapping("/{code}/calls/current/confirmation")
+    RoomView confirmCall(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token,
+            @RequestBody(required = false) ConfirmationRequest request) {
+        Seat referee = refereeSeat(code, token);
+        referee.room().confirmCall(request == null ? null : request.callId());
+        return changed(referee);
+    }
+
+    private static CallQueue.Kind kind(String requested) {
+        return Arrays.stream(CallQueue.Kind.values())
+            .filter(kind -> kind.name().equals(requested))
+            .findFirst()
+            .orElseThrow(RoomException::callKindRequired);
     }
 
     /**

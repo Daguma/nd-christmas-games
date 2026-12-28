@@ -1,6 +1,8 @@
 package dev.ndchristmas.api.games.songbingo;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,7 +27,7 @@ class Room {
     static final int MIN_PLAYERS = 3;
 
     enum State {
-        LOBBY, ROUND
+        LOBBY, ROUND, CHECKING, ROUND_OVER
     }
 
     /** {@code id} is the song's place in the list, which cannot change while the game runs. */
@@ -41,6 +43,11 @@ class Room {
     private Map<String, List<Song>> cards = Map.of();
     /** Songs recorded in this round, oldest first. */
     private final List<Song> drawn = new ArrayList<>();
+    /** Ids marked by each player, by token. */
+    private final Map<String, Set<Integer>> marks = new HashMap<>();
+    private final CallQueue calls = new CallQueue();
+    /** Prizes confirmed in this game, oldest first. */
+    private final List<CallQueue.Win> wins = new ArrayList<>();
 
     Room(String code, String hostName) {
         this.code = code;
@@ -149,6 +156,7 @@ class Room {
             throw RoomException.alreadyDrawn();
         }
         drawn.add(song);
+        calls.songDrawn();
     }
 
     synchronized void undoLastDraw() {
@@ -168,8 +176,59 @@ class Room {
         return IntStream.range(0, songs.size()).mapToObj(i -> new Song(i, songs.get(i))).toList();
     }
 
+    synchronized void mark(Participant player, int songId) {
+        requireOwnSong(player, songId);
+        marks.computeIfAbsent(player.token(), token -> new LinkedHashSet<>()).add(songId);
+    }
+
+    /** Marks stay put while their owner's call is being checked. */
+    synchronized void unmark(Participant player, int songId) {
+        requireOwnSong(player, songId);
+        if (calls.isPending(player)) {
+            throw RoomException.ownCallPending();
+        }
+        marks.getOrDefault(player.token(), new LinkedHashSet<>()).remove(songId);
+    }
+
+    synchronized List<Integer> marks(Participant player) {
+        return List.copyOf(marks.getOrDefault(player.token(), Set.of()));
+    }
+
+    synchronized void call(Participant player, CallQueue.Kind kind) {
+        List<Song> card = requireCard(player);
+        calls.call(player, kind, card, Set.copyOf(marks(player)), drawn);
+    }
+
+    synchronized void confirmCall(Integer callId) {
+        if (callId == null) {
+            throw RoomException.callIdRequired();
+        }
+        calls.confirm(callId).ifPresent(win -> {
+            wins.add(win);
+            if (win.kind() == CallQueue.Kind.BINGO) {
+                state = State.ROUND_OVER;
+            }
+        });
+    }
+
+    synchronized Optional<CallQueue.Call> currentCall() {
+        return calls.current();
+    }
+
+    synchronized Optional<CallQueue.Resolved> lastCall() {
+        return calls.lastResolved();
+    }
+
+    synchronized boolean isPenalised(Participant player) {
+        return calls.isPenalised(player);
+    }
+
+    synchronized List<CallQueue.Win> wins() {
+        return List.copyOf(wins);
+    }
+
     synchronized State state() {
-        return state;
+        return state == State.ROUND && !calls.isEmpty() ? State.CHECKING : state;
     }
 
     synchronized Optional<List<Song>> card(Participant participant) {
@@ -182,13 +241,28 @@ class Room {
         }
     }
 
-    /**
-     * The one gate for changing the drawn songs, recording and undoing alike. A pending call must
-     * also close it (AC37), with its own reason.
-     */
+    /** The one gate for changing the drawn songs, recording and undoing alike. */
     private void requireOpenDraw() {
+        requireRound();
+        if (!calls.isEmpty()) {
+            throw RoomException.checkingCall();
+        }
+    }
+
+    private void requireRound() {
         if (state != State.ROUND) {
             throw RoomException.noRound();
+        }
+    }
+
+    private List<Song> requireCard(Participant player) {
+        requireRound();
+        return card(player).orElseThrow(RoomException::notPlayer);
+    }
+
+    private void requireOwnSong(Participant player, int songId) {
+        if (requireCard(player).stream().noneMatch(song -> song.id() == songId)) {
+            throw RoomException.songNotOnCard();
         }
     }
 
