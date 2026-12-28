@@ -117,6 +117,21 @@ class RoomController {
         return changed(host);
     }
 
+    @DeleteMapping("/{code}/games/current")
+    RoomView finish(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token) {
+        Seat host = hostSeat(code, token);
+        host.room().finish();
+        return changed(host);
+    }
+
+    @PostMapping("/{code}/rounds")
+    @ResponseStatus(HttpStatus.CREATED)
+    RoomView newRound(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token) {
+        Seat host = hostSeat(code, token);
+        host.room().newRound(cards);
+        return changed(host);
+    }
+
     @PostMapping("/{code}/draws")
     @ResponseStatus(HttpStatus.CREATED)
     RoomView draw(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token,

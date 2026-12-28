@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Marking cards, calling line or bingo and checking the calls. */
+/** Marking cards, calling line or bingo, checking the calls, and the rounds and games around them. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(CallTests.Time.class)
@@ -306,6 +306,161 @@ class CallTests {
         assertThat(JsonPath.<String>read(snapshot(family.marta()), "$.state")).isEqualTo("CHECKING");
         confirm(family.rita()).andExpect(jsonPath("$.lastCall.accepted").value(false));
         assertThat(JsonPath.<Boolean>read(snapshot(family.luis()), "$.penalised")).isTrue();
+    }
+
+    @Test
+    void aNewRoundDealsNewCardsAndTheScoreboardAddsUpEveryRound() throws Exception {
+        Family family = started();
+        refused(newRound(family.ana()), 409, "round-not-over");
+        List<Integer> card = card(family.luis());
+        IntStream.range(0, 20).forEach(song -> draw(family, song));
+        card.forEach(song -> mark(family.luis(), song));
+        call(family.luis(), "LINE");
+        confirm(family.rita());
+        List<Integer> martas = card(family.marta());
+        martas.subList(0, 3).forEach(song -> mark(family.marta(), song));
+        call(family.luis(), "BINGO");
+        confirm(family.rita()).andExpect(jsonPath("$.state").value("ROUND_OVER"));
+        int lastCall = JsonPath.read(snapshot(family.rita()), "$.lastCall.id");
+        refused(newRound(family.luis()), 403, "not-host");
+        refused(newRound(family.rita()), 403, "not-host");
+        MockHttpServletResponse stream = watch(family.marta());
+        long published = snapshots(stream);
+
+        newRound(family.ana()).andExpect(status().isCreated()).andExpect(jsonPath("$.state").value("ROUND"));
+
+        assertThat(snapshots(stream)).isEqualTo(published + 1);
+        assertThat(card(family.luis())).hasSize(9).isNotEqualTo(card);
+        assertThat(card(family.marta())).hasSize(9).isNotEqualTo(martas);
+        String told = snapshot(family.luis());
+        assertThat(JsonPath.<List<Object>>read(told, "$.drawn")).isEmpty();
+        assertThat(JsonPath.<List<Object>>read(told, "$.marks")).isEmpty();
+        assertThat(JsonPath.<Boolean>read(told, "$.penalised")).isFalse();
+        assertThat(told).doesNotContain("\"lastCall\"");
+
+        // Both prizes are available again, and call ids are not reused.
+        IntStream.range(0, 20).forEach(song -> draw(family, song));
+        card(family.marta()).forEach(song -> mark(family.marta(), song));
+        call(family.marta(), "LINE").andExpect(status().isCreated());
+        assertThat(currentCall(family.rita())).isGreaterThan(lastCall);
+        confirm(family.rita());
+        call(family.marta(), "BINGO").andExpect(status().isCreated());
+        confirm(family.rita());
+        newRound(family.ana());
+        IntStream.range(0, 20).forEach(song -> draw(family, song));
+        card(family.marta()).forEach(song -> mark(family.marta(), song));
+        call(family.marta(), "BINGO");
+        confirm(family.rita());
+
+        for (Seat seat : List.of(family.ana(), family.luis(), family.marta(), family.rita())) {
+            String scores = snapshot(seat);
+            assertThat(JsonPath.<List<String>>read(scores, "$.scoreboard[*].player"))
+                .containsExactly("Marta", "Luis", "Ana");
+            assertThat(JsonPath.<List<Integer>>read(scores, "$.scoreboard[*].lines")).containsExactly(1, 1, 0);
+            assertThat(JsonPath.<List<Integer>>read(scores, "$.scoreboard[*].bingos")).containsExactly(2, 1, 0);
+            assertThat(JsonPath.<List<Integer>>read(scores, "$.scoreboard[*].score")).containsExactly(7, 4, 0);
+        }
+    }
+
+    @Test
+    void finishingReturnsEveryoneToTheLobbyAndTheNextGameStartsFromZero() throws Exception {
+        Family family = family();
+        refused(finish(family.ana()), 409, "no-game");
+        start(family.ana());
+        List<Integer> card = card(family.luis());
+        card.subList(0, 3).forEach(song -> draw(family, song));
+        card.subList(0, 3).forEach(song -> mark(family.luis(), song));
+        call(family.luis(), "LINE");
+        confirm(family.rita());
+        card(family.marta()).subList(0, 3).forEach(song -> mark(family.marta(), song));
+        call(family.marta(), "LINE");
+        refused(finish(family.luis()), 403, "not-host");
+        refused(finish(family.rita()), 403, "not-host");
+        MockHttpServletResponse stream = watch(family.marta());
+        long published = snapshots(stream);
+
+        // While a call is being checked.
+        finish(family.ana()).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("LOBBY"));
+
+        assertThat(snapshots(stream)).isEqualTo(published + 1);
+        assertThat(snapshot(family.luis())).doesNotContain("\"card\"", "\"marks\"", "\"call\"", "\"lastCall\"");
+        assertThat(JsonPath.<List<Object>>read(snapshot(family.luis()), "$.drawn")).isEmpty();
+        assertThat(JsonPath.<List<Integer>>read(snapshot(family.ana()), "$.scoreboard[*].score"))
+            .containsExactly(0, 0, 0);
+        assertThat(JsonPath.<List<Object>>read(snapshot(family.ana()), "$.wins")).isEmpty();
+        assertThat(JsonPath.<List<String>>read(snapshot(family.ana()), "$.songs")).hasSize(20);
+        join(family.ana(), "Eva");
+        as(family.ana(), json(put(path(family.ana(), "referee")), "{\"name\":\"Rita\"}")).andExpect(status().isOk());
+
+        // The kept list is reused as it is.
+        start(family.ana());
+
+        String scores = snapshot(family.marta());
+        assertThat(JsonPath.<List<String>>read(scores, "$.scoreboard[*].player"))
+            .containsExactly("Ana", "Eva", "Luis", "Marta");
+        assertThat(JsonPath.<List<Integer>>read(scores, "$.scoreboard[*].score")).containsOnly(0);
+        assertThat(JsonPath.<List<String>>read(snapshot(family.rita()), "$.songList[*].title"))
+            .hasSize(20).startsWith("Song 0", "Song 1");
+    }
+
+    @Test
+    void songIdsOfAFinishedGameAreRefusedInTheNextOne() throws Exception {
+        Family family = started();
+        List<Integer> old = JsonPath.read(snapshot(family.rita()), "$.songList[*].id");
+        finish(family.ana()).andExpect(status().isOk());
+        start(family.ana());
+
+        for (int song : old) {
+            refused(as(family.rita(), json(post(path(family.rita(), "draws")), "{\"songId\":" + song + "}")),
+                404, "song-not-found");
+            refused(mark(family.luis(), song), 404, "song-not-on-card");
+        }
+        List<Integer> ids = JsonPath.read(snapshot(family.rita()), "$.songList[*].id");
+        assertThat(ids).hasSize(20).doesNotContainAnyElementsOf(old);
+        draw(family, ids.getLast());
+        assertThat(JsonPath.<List<String>>read(snapshot(family.luis()), "$.drawn[*].title")).containsExactly("Song 19");
+    }
+
+    @Test
+    void noCountdownFromAnEarlierRoundOrGameActs() throws Exception {
+        Family family = started();
+        // Even a task that was already running when it was cancelled.
+        time.ignoreCancel = true;
+        try {
+            IntStream.range(0, 20).forEach(song -> draw(family, song));
+            card(family.marta()).subList(0, 3).forEach(song -> mark(family.marta(), song));
+            card(family.luis()).forEach(song -> mark(family.luis(), song));
+            call(family.luis(), "BINGO");
+            confirm(family.rita());
+            newRound(family.ana()).andExpect(status().isCreated());
+            MockHttpServletResponse stream = watch(family.rita());
+            long published = snapshots(stream);
+
+            time.advance(5_000);
+
+            assertThat(snapshots(stream)).isEqualTo(published);
+            assertThat(snapshot(family.rita())).doesNotContain("\"call\"");
+
+            card(family.marta()).subList(0, 3).forEach(song -> mark(family.marta(), song));
+            finish(family.ana());
+            start(family.ana());
+            published = snapshots(stream);
+
+            time.advance(5_000);
+
+            assertThat(snapshots(stream)).isEqualTo(published);
+            assertThat(snapshot(family.rita())).doesNotContain("\"call\"");
+        } finally {
+            time.ignoreCancel = false;
+        }
+    }
+
+    private ResultActions newRound(Seat seat) throws Exception {
+        return as(seat, post(path(seat, "rounds")));
+    }
+
+    private ResultActions finish(Seat seat) throws Exception {
+        return as(seat, delete(path(seat, "games/current")));
     }
 
     private Family started() throws Exception {

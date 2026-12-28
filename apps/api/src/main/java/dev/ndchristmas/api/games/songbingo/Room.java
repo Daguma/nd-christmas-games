@@ -31,13 +31,18 @@ class Room {
         LOBBY, ROUND, CHECKING, ROUND_OVER
     }
 
-    /** {@code id} is the song's place in the list, which cannot change while the game runs. */
+    /**
+     * {@code id} is the song's place in the list, which cannot change while the game runs, after
+     * the ids used by the room's earlier games.
+     */
     record Song(int id, String title) {
     }
 
     private final String code;
     private final List<Participant> participants = new ArrayList<>();
     private List<String> songs = List.of();
+    /** Moves past the list when a game finishes, so that a late request cannot name a new song. */
+    private int firstSongId;
     private Participant referee;
     private State state = State.LOBBY;
     /** Card of each player by token; the referee has none. */
@@ -137,10 +142,50 @@ class Room {
         if (referee == null) {
             throw RoomException.refereeRequired();
         }
-        List<Participant> players = participants.stream().filter(p -> !p.equals(referee)).toList();
-        if (players.size() < MIN_PLAYERS) {
+        if (players().size() < MIN_PLAYERS) {
             throw RoomException.notEnoughPlayers(MIN_PLAYERS);
         }
+        deal(generator);
+    }
+
+    /** Another round of the same game: new cards, nothing drawn or marked, both prizes back. */
+    synchronized void newRound(CardGenerator generator) {
+        if (state != State.ROUND_OVER) {
+            throw RoomException.roundNotOver();
+        }
+        clearRound();
+        deal(generator);
+    }
+
+    /** Ends the game, whatever its round is doing. The list and the referee stay. */
+    synchronized void finish() {
+        if (state == State.LOBBY) {
+            throw RoomException.noGame();
+        }
+        clearRound();
+        cards = Map.of();
+        wins.clear();
+        firstSongId += songs.size();
+        state = State.LOBBY;
+    }
+
+    /** Totals of the game for everyone who is not the referee. */
+    synchronized List<Scoreboard.Score> scoreboard() {
+        return Scoreboard.of(players().stream().map(Participant::name).toList(), wins);
+    }
+
+    private List<Participant> players() {
+        return participants.stream().filter(p -> !p.equals(referee)).toList();
+    }
+
+    private void clearRound() {
+        drawn.clear();
+        marks.clear();
+        calls.newRound();
+    }
+
+    private void deal(CardGenerator generator) {
+        List<Participant> players = players();
         List<List<Song>> dealt = generator.generate(numberedSongs(), players.size());
         cards = IntStream.range(0, players.size())
             .boxed()
@@ -153,10 +198,10 @@ class Room {
         if (songId == null) {
             throw RoomException.songRequired();
         }
-        if (songId < 0 || songId >= songs.size()) {
+        if (songId < firstSongId || songId >= firstSongId + songs.size()) {
             throw RoomException.songNotFound();
         }
-        Song song = new Song(songId, songs.get(songId));
+        Song song = new Song(songId, songs.get(songId - firstSongId));
         if (drawn.contains(song)) {
             throw RoomException.alreadyDrawn();
         }
@@ -178,7 +223,7 @@ class Room {
 
     /** The list with the ids that cards and draws use. */
     synchronized List<Song> numberedSongs() {
-        return IntStream.range(0, songs.size()).mapToObj(i -> new Song(i, songs.get(i))).toList();
+        return IntStream.range(0, songs.size()).mapToObj(i -> new Song(firstSongId + i, songs.get(i))).toList();
     }
 
     synchronized void mark(Participant player, int songId) {
