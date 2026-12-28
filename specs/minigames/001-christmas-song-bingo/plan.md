@@ -42,7 +42,7 @@ Base path `/api/song-bingo/rooms`.
 
 | Method and path | Who | Action |
 |---|---|---|
-| `POST /` | anyone | Create a room |
+| `POST /` | anyone | Create a room with the host's name |
 | `POST /{code}/participants` | anyone | Join with a name |
 | `GET /{code}/events` | participant | SSE snapshot stream |
 | `PUT /{code}/songs` | host | Save the song list |
@@ -57,7 +57,7 @@ Base path `/api/song-bingo/rooms`.
 | `DELETE /{code}/marks/{songId}` | player | Unmark a song |
 | `DELETE /{code}/draws/last` | referee | Undo the last recorded song |
 
-- Room codes: 6 characters without look-alikes (no `0/O`, `1/I`). Join attempts are rate limited.
+- Room codes: 6 characters without look-alikes (no `0/O`, `1/I`). After 30 wrong codes in a minute an address is throttled; correct joins are never counted.
 - Input limits: names up to 20 characters, titles up to 100, lists up to 500 songs. These only protect the server; the game sets no list maximum in practice.
 - Song lists drop blank lines and duplicates (ignoring case and spaces) before counting to 20.
 

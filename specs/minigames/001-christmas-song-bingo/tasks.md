@@ -3,7 +3,7 @@ spec_id: MG-001
 sidebar_label: "Tasks"
 sidebar_position: 3
 title: "Christmas Song Bingo – tasks"
-status: draft
+status: approved
 created: 2026-12-28
 ---
 
@@ -13,7 +13,7 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 
 ## Back-end (apps/api)
 
-- [ ] T1 (AC1, AC2, AC3, AC4, AC5, AC6): Create a room with its code and join it with a unique name.
+- [x] T1 (AC1, AC2, AC3, AC4, AC5, AC6): Create a room with its code and join it with a unique name.
 - [ ] T2 (AC6, AC11): Stream per-participant snapshots over SSE and reject host actions from others.
 - [ ] T3 (AC9, AC33, AC41): Save and reuse the song list and appoint the referee.
 - [ ] T4 (AC7, AC8, AC10, AC12, AC13, AC34, AC35): Generate cards and start a game under its conditions.
