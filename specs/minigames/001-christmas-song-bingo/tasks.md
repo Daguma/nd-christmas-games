@@ -22,6 +22,7 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 - [ ] T7 (AC24, AC25, AC36, AC47, AC48): Call automatically after 5 seconds.
 - [ ] T8 (AC26, AC27, AC28, AC29, AC38, AC42): Keep the scoreboard, start new rounds and finish a game.
 - [ ] T9 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Handle disconnections of players, host and referee.
+  - From the T2 review: cap streams per participant, send off the request and scheduler threads so one stalled phone cannot block a room, and test stream cleanup and shutdown.
   - From the T1 review: remove idle rooms, cap room creation and participants, and let a retried join recover its own seat.
 
 ## Front-end (apps/web)
