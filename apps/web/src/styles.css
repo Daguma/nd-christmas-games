@@ -1,0 +1,68 @@
+@import 'tailwindcss' source('.');
+
+/* Theme tokens exposed as utilities (bg-accent, text-on-accent, border-border...). */
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-text: var(--text);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-focus: var(--focus);
+}
+
+/* Global theme. Colors meet WCAG AA contrast on their paired backgrounds. */
+:root {
+  --bg: #fffaf3;
+  --text: #1f2a24;
+  --surface: #ffffff;
+  --border: #c9d6cf;
+  --accent: #a4161a;
+  --on-accent: #ffffff;
+  --focus: #0b5fff;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1a14;
+    --text: #f1f5f2;
+    --surface: #18271f;
+    --border: #34503f;
+    --accent: #c1272d;
+    --focus: #8ab4ff;
+  }
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* Preflight removes link underlines; keep links recognizable by default. */
+  a {
+    text-decoration-line: underline;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

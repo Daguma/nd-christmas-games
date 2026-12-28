@@ -6,6 +6,6 @@ import { RouterOutlet } from '@angular/router';
   selector: 'xg-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
-  styleUrl: './app.scss',
+  host: { class: 'flex min-h-dvh flex-col' },
 })
 export class App {}

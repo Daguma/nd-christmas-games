@@ -6,26 +6,30 @@ type LoadState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'xg-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './home.scss',
+  host: { class: 'block' },
   template: `
-    <h1>Family minigames</h1>
-    <p class="lead">Pick a game and play together on any phone, tablet or computer.</p>
+    <h1 class="my-[0.67em] text-[2rem] font-bold">Family minigames</h1>
+    <p class="my-[1em] text-[1.125rem]">Pick a game and play together on any phone, tablet or computer.</p>
 
     @switch (state()) {
       @case ('loading') {
-        <p role="status">Loading minigames…</p>
+        <p class="my-4" role="status">Loading minigames…</p>
       }
       @case ('error') {
-        <p role="alert">Could not load the minigames. Please try again later.</p>
+        <p class="my-4" role="alert">Could not load the minigames. Please try again later.</p>
       }
       @default {
         @if (games().length === 0) {
-          <p role="status">No minigames yet. They are on Santa's list!</p>
+          <p class="my-4" role="status">No minigames yet. They are on Santa's list!</p>
         } @else {
-          <ul class="game-grid" aria-label="Minigames">
+          <!-- One column on phones, more as space allows (tablet/desktop). -->
+          <ul
+            class="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4"
+            aria-label="Minigames"
+          >
             @for (game of games(); track game.id) {
-              <li class="game-card">
-                <h2>{{ game.title }}</h2>
+              <li class="rounded-2xl border-2 border-border bg-surface px-5 py-4">
+                <h2 class="mb-2 text-[1.25rem] font-bold">{{ game.title }}</h2>
                 <p>{{ game.minPlayers }}–{{ game.maxPlayers }} players</p>
               </li>
             }

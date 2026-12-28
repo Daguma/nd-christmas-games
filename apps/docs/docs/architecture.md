@@ -21,6 +21,7 @@ tools/
 
 - Standalone components, signals and OnPush change detection.
 - App shell with skip link and `header`/`main`/`footer` landmarks; light and dark themes; respects reduced motion.
+- Styling with [Tailwind CSS](https://tailwindcss.com) v4 utilities; theme tokens live in `apps/web/src/styles.css` and PostCSS is configured in `apps/web/.postcssrc.json`.
 - Mobile-first CSS grid that adapts from phones to desktops.
 - In development, `/api` is proxied to `http://localhost:8080` (`apps/web/proxy.conf.json`).
 
