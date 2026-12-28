@@ -1,5 +1,7 @@
 package dev.ndchristmas.api.games.songbingo;
 
+import java.util.List;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpHeaders;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +29,12 @@ class RoomController {
     private static final String COOKIE = "song-bingo";
 
     record NameRequest(String name) {
+    }
+
+    record SongsRequest(List<String> songs) {
+    }
+
+    private record Seat(Room room, Room.Participant participant) {
     }
 
     private final RoomRegistry rooms;
@@ -66,15 +75,51 @@ class RoomController {
 
     @GetMapping(path = "/{code}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     SseEmitter watch(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token) {
-        // A missing room and a stranger get the same answer: this lookup is not throttled, so it
-        // must not tell anyone which codes exist.
+        Seat seat = seat(code, token);
+        return streams.subscribe(seat.room(), seat.participant());
+    }
+
+    @PutMapping("/{code}/songs")
+    RoomView saveSongs(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token,
+            @RequestBody SongsRequest request) {
+        Seat host = hostSeat(code, token);
+        host.room().saveSongs(request.songs());
+        return changed(host);
+    }
+
+    @PutMapping("/{code}/referee")
+    RoomView appointReferee(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token,
+            @RequestBody NameRequest request) {
+        Seat host = hostSeat(code, token);
+        host.room().appointReferee(request.name());
+        return changed(host);
+    }
+
+    /**
+     * A missing room and a stranger get the same answer: this lookup is not throttled, so it
+     * must not tell anyone which codes exist.
+     */
+    private Seat seat(String code, String token) {
         Room room;
         try {
             room = rooms.find(code);
         } catch (RoomException notFound) {
             throw RoomException.notInRoom();
         }
-        return streams.subscribe(room, room.participant(token).orElseThrow(RoomException::notInRoom));
+        return new Seat(room, room.participant(token).orElseThrow(RoomException::notInRoom));
+    }
+
+    private Seat hostSeat(String code, String token) {
+        Seat seat = seat(code, token);
+        if (!seat.participant().host()) {
+            throw RoomException.notHost();
+        }
+        return seat;
+    }
+
+    private RoomView changed(Seat seat) {
+        streams.publish(seat.room());
+        return RoomView.of(seat.room(), seat.participant());
     }
 
     @ExceptionHandler
