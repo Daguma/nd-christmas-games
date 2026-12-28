@@ -1,0 +1,26 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "api",
+  "projectType": "application",
+  "sourceRoot": "apps/api/src/main/java",
+  "targets": {
+    "serve": {
+      "command": "node scripts/mvnw.mjs spring-boot:run",
+      "options": { "cwd": "apps/api" },
+      "continuous": true
+    },
+    "build": {
+      "command": "node scripts/mvnw.mjs -B -DskipTests package",
+      "options": { "cwd": "apps/api" },
+      "inputs": ["{projectRoot}/pom.xml", "{projectRoot}/src/main/**/*"],
+      "outputs": ["{projectRoot}/target"],
+      "cache": true
+    },
+    "test": {
+      "command": "node scripts/mvnw.mjs -B test",
+      "options": { "cwd": "apps/api" },
+      "inputs": ["{projectRoot}/pom.xml", "{projectRoot}/src/**/*"],
+      "cache": true
+    }
+  }
+}
