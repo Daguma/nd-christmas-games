@@ -39,8 +39,8 @@ const KINDS: { kind: CallKind; label: string }[] = [
       <p class="mb-3 font-bold" data-testid="round-over">The round is over.</p>
     }
     @if (room().out) {
-      <p class="mb-3 border-l-4 border-accent pl-3 font-bold" data-testid="out">
-        You were away too long. You play again in the next round.
+      <p id="out-message" class="mb-3 border-l-4 border-accent pl-3 font-bold" data-testid="out">
+        {{ outMessage }}
       </p>
     }
     @if (room().call; as call) {
@@ -66,7 +66,9 @@ const KINDS: { kind: CallKind; label: string }[] = [
           @for (song of row; track song.id) {
             <button
               type="button"
-              class="flex min-h-24 min-w-0 flex-col items-center justify-center rounded-lg border-2 px-1 py-2 text-center text-footer wrap-anywhere hyphens-auto motion-safe:transition-transform motion-safe:active:scale-95"
+              class="flex min-h-24 min-w-0 flex-col items-center justify-center rounded-lg border-2 px-1 py-2 text-center text-footer wrap-anywhere hyphens-auto motion-safe:transition-transform motion-safe:active:scale-95 aria-disabled:border-dashed"
+              [attr.aria-disabled]="!!room().out"
+              [attr.aria-describedby]="room().out ? 'out-message' : null"
               [class]="marked().has(song.id) ? 'border-accent bg-accent font-bold text-on-accent' : 'border-text bg-surface'"
               [class.border-double]="winning().has(song.id)"
               [class.border-8]="winning().has(song.id)"
@@ -94,7 +96,8 @@ const KINDS: { kind: CallKind; label: string }[] = [
         <button
           type="button"
           class="min-h-12 rounded-lg bg-accent px-4 py-2 font-bold text-on-accent motion-safe:transition-transform motion-safe:active:scale-95"
-          [attr.aria-disabled]="sending().has(option.kind)"
+          [attr.aria-disabled]="!!room().out || sending().has(option.kind)"
+          [attr.aria-describedby]="room().out ? 'out-message' : null"
           (click)="claim(option.kind)"
         >
           {{ option.label }}
@@ -126,6 +129,7 @@ export class Card {
   readonly room = input.required<RoomSnapshot>();
 
   protected readonly kinds = KINDS;
+  protected readonly outMessage = 'You were away too long. You play again in the next round.';
   protected readonly marked = computed(() => new Set(this.room().marks));
   private readonly wins = computed(() => roundWins(this.room().wins, this.room().state));
   protected readonly winning = computed(
@@ -203,6 +207,9 @@ export class Card {
     const news = after.drawn
       .filter((song) => !before.drawn.some((old) => old.id === song.id))
       .map((song) => `New song: ${song.title}.`);
+    if (after.out && !before.out) {
+      news.push(this.outMessage);
+    }
     if (after.lastCall && after.lastCall.id !== before.lastCall?.id) {
       news.push(this.result(after.lastCall));
     }
@@ -216,7 +223,7 @@ export class Card {
   }
 
   private send(key: number | CallKind, request: Observable<RoomSnapshot>): void {
-    if (this.sending().has(key)) {
+    if (this.room().out || this.sending().has(key)) {
       return;
     }
     const settle = () => this.sending.update((keys) => new Set([...keys].filter((other) => other !== key)));
