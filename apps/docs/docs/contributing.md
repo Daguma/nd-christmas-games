@@ -54,13 +54,13 @@ echo "feat(web): add tailwind" | npx commitlint
 
 ## Pull requests
 
-When the branch is done, push it and open a pull request to `main`:
+When the branch is done, it is pushed and whoever pushed it says it is ready:
 
 ```bash
 git push -u origin feat/tailwind-web
 ```
 
-A human reviews and approves the merge.
+The project owner opens the pull request to `main`, reviews the changes and merges it. AI agents only push the branch and report the compare link; they never merge or push to `main`.
 
 After a branch is merged into `main`, delete it locally and on origin. Never leave merged or unused branches:
 
@@ -70,3 +70,7 @@ git pull
 git branch -d feat/tailwind-web
 git push origin --delete feat/tailwind-web
 ```
+
+## Documentation deployment
+
+Every push to `main` (including merged pull requests) builds this site and publishes it to <https://daguma.github.io/nd-christmas-games/> through the `Deploy docs` workflow. The repository must have **Settings → Pages → Source** set to **GitHub Actions**.
