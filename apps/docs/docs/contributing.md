@@ -61,3 +61,12 @@ git push -u origin feat/tailwind-web
 ```
 
 A human reviews and approves the merge.
+
+After a branch is merged into `main`, delete it locally and on origin. Never leave merged or unused branches:
+
+```bash
+git switch main
+git pull
+git branch -d feat/tailwind-web
+git push origin --delete feat/tailwind-web
+```

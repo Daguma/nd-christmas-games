@@ -14,3 +14,4 @@
 - Commits follow Conventional Commits: `type(scope): subject`. Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `build`, `ci`, `perf`, `style`, `revert`. Scopes: `web`, `api`, `docs`, `specs`, `MG-NNN`. A husky `commit-msg` hook runs commitlint and rejects anything else.
 - One reviewable work unit per commit, including its tests and docs.
 - When the branch is done, push it and open a PR to `main`. A human approves the merge; agents never merge.
+- After a branch is merged into `main`, delete it locally and on origin. Never leave merged or unused branches.
