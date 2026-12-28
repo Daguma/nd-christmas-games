@@ -90,9 +90,16 @@ class RoomEventsTests {
                 .andExpect(request().asyncNotStarted())
                 .andExpect(jsonPath("$.reason").value("not-in-room"));
         }
+    }
+
+    /** A different answer for a missing room would let anyone guess codes without any limit. */
+    @Test
+    void watchingNeverRevealsWhetherARoomExists() throws Exception {
+        Seat ana = create("Ana");
+
         mockMvc.perform(get(ROOMS + "/ZZZZZZ/events").accept(MediaType.TEXT_EVENT_STREAM).cookie(ana.cookie()))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.reason").value("room-not-found"));
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.reason").value("not-in-room"));
     }
 
     @Test

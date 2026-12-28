@@ -66,7 +66,14 @@ class RoomController {
 
     @GetMapping(path = "/{code}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     SseEmitter watch(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token) {
-        Room room = rooms.find(code);
+        // A missing room and a stranger get the same answer: this lookup is not throttled, so it
+        // must not tell anyone which codes exist.
+        Room room;
+        try {
+            room = rooms.find(code);
+        } catch (RoomException notFound) {
+            throw RoomException.notInRoom();
+        }
         return streams.subscribe(room, room.participant(token).orElseThrow(RoomException::notInRoom));
     }
 
