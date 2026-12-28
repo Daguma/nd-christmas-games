@@ -11,6 +11,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,6 +34,9 @@ class RoomController {
     }
 
     record SongsRequest(List<String> songs) {
+    }
+
+    record DrawRequest(Integer songId) {
     }
 
     private record Seat(Room room, Room.Participant participant) {
@@ -106,6 +110,22 @@ class RoomController {
         return changed(host);
     }
 
+    @PostMapping("/{code}/draws")
+    @ResponseStatus(HttpStatus.CREATED)
+    RoomView draw(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token,
+            @RequestBody DrawRequest request) {
+        Seat referee = refereeSeat(code, token);
+        referee.room().draw(request.songId());
+        return changed(referee);
+    }
+
+    @DeleteMapping("/{code}/draws/last")
+    RoomView undoLastDraw(@PathVariable String code, @CookieValue(name = COOKIE, required = false) String token) {
+        Seat referee = refereeSeat(code, token);
+        referee.room().undoLastDraw();
+        return changed(referee);
+    }
+
     /**
      * A missing room and a stranger get the same answer: this lookup is not throttled, so it
      * must not tell anyone which codes exist.
@@ -124,6 +144,14 @@ class RoomController {
         Seat seat = seat(code, token);
         if (!seat.participant().host()) {
             throw RoomException.notHost();
+        }
+        return seat;
+    }
+
+    private Seat refereeSeat(String code, String token) {
+        Seat seat = seat(code, token);
+        if (!seat.room().referee().map(seat.participant()::equals).orElse(false)) {
+            throw RoomException.notReferee();
         }
         return seat;
     }
