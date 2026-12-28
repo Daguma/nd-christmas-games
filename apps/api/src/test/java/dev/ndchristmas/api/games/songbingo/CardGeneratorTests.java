@@ -24,13 +24,14 @@ class CardGeneratorTests {
 
     @Test
     void aRepeatedSetIsDealtAgain() {
-        // Shuffling 20 songs takes 19 draws: answering 0 to the first 38 deals the same card twice.
+        // Shuffling 20 songs takes 19 draws. Answering bound - 1 swaps each song with itself, so the
+        // first two deals leave the deck untouched and repeat the same card.
         Random repeating = new Random(1) {
             private int draws;
 
             @Override
             public int nextInt(int bound) {
-                return draws++ < 38 ? 0 : super.nextInt(bound);
+                return draws++ < 38 ? bound - 1 : super.nextInt(bound);
             }
         };
 
