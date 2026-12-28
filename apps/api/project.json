@@ -18,7 +18,11 @@
       },
       "inputs": [
         "{projectRoot}/pom.xml",
-        "{projectRoot}/src/main/**/*"
+        "{projectRoot}/src/main/**/*",
+        "{projectRoot}/.mvn/**/*",
+        "{projectRoot}/mvnw",
+        "{projectRoot}/mvnw.cmd",
+        "{projectRoot}/scripts/**/*"
       ],
       "outputs": [
         "{projectRoot}/target"
@@ -26,13 +30,22 @@
       "cache": true
     },
     "test": {
-      "command": "node scripts/mvnw.mjs -B test",
+      "executor": "nx:run-commands",
       "options": {
+        "commands": [
+          "node --test scripts/mvnw.test.mjs",
+          "node scripts/mvnw.mjs -B test"
+        ],
+        "parallel": false,
         "cwd": "apps/api"
       },
       "inputs": [
         "{projectRoot}/pom.xml",
-        "{projectRoot}/src/**/*"
+        "{projectRoot}/src/**/*",
+        "{projectRoot}/.mvn/**/*",
+        "{projectRoot}/mvnw",
+        "{projectRoot}/mvnw.cmd",
+        "{projectRoot}/scripts/**/*"
       ],
       "cache": true,
       "dependsOn": [
