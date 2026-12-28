@@ -50,6 +50,7 @@ See [specs/README.md](specs/README.md) for the workflow.
 - `main` is the base branch; work happens on a branch from `main` named `<type>/<short-slug>` (e.g. `feat/tailwind-web`).
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): subject`, e.g. `feat(web): add tailwind`. A husky `commit-msg` hook (installed by `npm install`) runs commitlint and rejects invalid messages.
 - One reviewable work unit per commit, with its tests and docs.
-- When the branch is done, push it and open a PR to `main`; a human approves the merge.
+- When the branch is done, it is pushed; the owner opens the PR, reviews and merges it.
+- Changes on `main` deploy the docs to GitHub Pages.
 
 See the [contributing guide](apps/docs/docs/contributing.md) for details.
