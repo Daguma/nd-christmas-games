@@ -40,6 +40,32 @@ class RoomException extends RuntimeException {
             "Too many wrong codes. Wait a minute and try again.");
     }
 
+    static RoomException notHost() {
+        return new RoomException(HttpStatus.FORBIDDEN, "not-host", "Only the host can do that.");
+    }
+
+    static RoomException songsRequired() {
+        return new RoomException(HttpStatus.BAD_REQUEST, "songs-required", "Send the song list.");
+    }
+
+    static RoomException titleTooLong(int maxLength) {
+        return new RoomException(HttpStatus.BAD_REQUEST, "title-too-long",
+            "Song titles can have up to " + maxLength + " characters.");
+    }
+
+    static RoomException tooManySongs(int maxSongs) {
+        return new RoomException(HttpStatus.BAD_REQUEST, "too-many-songs",
+            "A list can have up to " + maxSongs + " songs.");
+    }
+
+    static RoomException participantNotFound() {
+        return new RoomException(HttpStatus.NOT_FOUND, "participant-not-found", "Nobody in the room has that name.");
+    }
+
+    static RoomException hostCannotReferee() {
+        return new RoomException(HttpStatus.CONFLICT, "host-cannot-referee", "The host cannot be the referee.");
+    }
+
     HttpStatus status() {
         return status;
     }

@@ -15,9 +15,11 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 
 - [x] T1 (AC1, AC2, AC3, AC4, AC5, AC6): Create a room with its code and join it with a unique name.
 - [x] T2 (AC6): Stream per-participant snapshots over SSE.
-- [ ] T3 (AC9, AC11, AC33, AC41): Save and reuse the song list and appoint the referee, as host only.
-- [ ] T4 (AC7, AC8, AC10, AC12, AC13, AC34, AC35): Generate cards and start a game under its conditions.
+- [x] T3 (AC11, AC33, AC41): Save and reuse the song list and appoint the referee, as host only. Saving also drops blank and repeated titles; refusing to start with fewer than 20 songs (AC9) is part of T4.
+- [ ] T4 (AC7, AC8, AC9, AC10, AC11, AC12, AC13, AC34, AC35): Generate cards and start a game under its conditions.
+  - From the T3 checks: only the host can start (AC11), decide whether the list and referee can change during a game, and treat titles or names that differ only in invisible or repeated spaces as equal.
 - [ ] T5 (AC14, AC15, AC16, AC17, AC49): Record and undo drawn songs.
+  - From the T3 checks: the referee needs to see the song list, which only the host receives today.
 - [ ] T6 (AC18, AC19, AC20, AC21, AC22, AC23, AC30, AC37, AC45, AC46): Mark, unmark, call, and resolve calls with penalties.
 - [ ] T7 (AC24, AC25, AC36, AC47, AC48): Call automatically after 5 seconds.
 - [ ] T8 (AC26, AC27, AC28, AC29, AC38, AC42): Keep the scoreboard, start new rounds and finish a game.
