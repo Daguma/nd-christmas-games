@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Recording and undoing the songs the referee calls. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(InlineSending.class)
 class DrawTests {
 
     private static final String ROOMS = "/api/song-bingo/rooms";
@@ -164,6 +166,8 @@ class DrawTests {
         String titles = IntStream.range(0, 20).mapToObj(i -> "\"Song " + i + "\"").collect(Collectors.joining(","));
         as(ana, json(put(path(ana, "songs")), "{\"songs\":[" + titles + "]}")).andExpect(status().isOk());
         as(ana, json(put(path(ana, "referee")), "{\"name\":\"Rita\"}")).andExpect(status().isOk());
+        // A referee without an open stream counts as away.
+        watch(family.rita());
         return family;
     }
 

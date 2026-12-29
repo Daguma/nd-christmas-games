@@ -34,7 +34,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Marking cards, calling line or bingo, checking the calls, and the rounds and games around them. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(CallTests.Time.class)
+@Import({ CallTests.Time.class, InlineSending.class })
 class CallTests {
 
     private static final String ROOMS = "/api/song-bingo/rooms";
@@ -475,6 +475,8 @@ class CallTests {
         String titles = IntStream.range(0, 20).mapToObj(i -> "\"Song " + i + "\"").collect(Collectors.joining(","));
         as(ana, json(put(path(ana, "songs")), "{\"songs\":[" + titles + "]}")).andExpect(status().isOk());
         as(ana, json(put(path(ana, "referee")), "{\"name\":\"Rita\"}")).andExpect(status().isOk());
+        // A referee without an open stream counts as away.
+        watch(family.rita());
         return family;
     }
 

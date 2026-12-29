@@ -23,7 +23,7 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 - [x] T6 (AC18, AC19, AC20, AC21, AC22, AC23, AC30, AC37, AC45, AC46): Mark, unmark, call, and resolve calls with penalties.
 - [x] T7 (AC24, AC25, AC36, AC47, AC48): Call automatically after 5 seconds.
 - [x] T8 (AC26, AC27, AC28, AC29, AC38, AC42): Keep the scoreboard, start new rounds and finish a game.
-- [ ] T9 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Handle disconnections of players, host and referee.
+- [x] T9 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Handle disconnections of players, host and referee.
   - From the T2 review: cap streams per participant, send off the request and scheduler threads so one stalled phone cannot block a room, and test stream cleanup and shutdown.
   - From the T1 review: remove idle rooms, cap room creation and participants, and let a retried join recover its own seat.
 
@@ -35,6 +35,7 @@ Do them in order. Each task starts with a failing test for its acceptance criter
 - [ ] T13 (AC14, AC15, AC16, AC17, AC30, AC36, AC37, AC49): Build the referee console.
 - [ ] T14 (AC26, AC27, AC28, AC29, AC38, AC42): Build the scoreboard.
 - [ ] T15 (AC31, AC32, AC39, AC40, AC43, AC44, AC50): Show connection loss, return and room closure.
+  - From T9: a `closed` event ends the stream. Snapshots carry `refereeAway` during a game and `out` for players with a card. While the referee is away, a newcomer joins with the code as a candidate, with no card. A join retried with the same name recovers the seat only if the browser still has its cookie, whose path holds the code in capitals.
 
 ## Release
 

@@ -3,6 +3,7 @@ package dev.ndchristmas.api.games.songbingo;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadFactory;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +25,13 @@ class SongBingoConfig {
             ScheduledFuture<?> scheduled = scheduler.schedule(task, clock.instant().plus(delay));
             return () -> scheduled.cancel(false);
         };
+    }
+
+    /** A virtual thread each: a stalled phone only ever blocks its own. */
+    @Bean
+    SseDispatcher sseDispatcher() {
+        ThreadFactory threads = Thread.ofVirtual().name("song-bingo-sse-", 0).factory();
+        return writing -> threads.newThread(writing).start();
     }
 
     @Bean

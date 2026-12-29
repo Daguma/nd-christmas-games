@@ -178,6 +178,30 @@ class RoomException extends RuntimeException {
         return new RoomException(HttpStatus.CONFLICT, "stale-call", "That call has already been checked.");
     }
 
+    static RoomException roomFull(int maxParticipants) {
+        return new RoomException(HttpStatus.CONFLICT, "room-full",
+            "A room can have up to " + maxParticipants + " people.");
+    }
+
+    static RoomException tooManyRooms() {
+        return new RoomException(HttpStatus.SERVICE_UNAVAILABLE, "too-many-rooms",
+            "There are too many open rooms. Try again in a minute.");
+    }
+
+    static RoomException outOfRound() {
+        return new RoomException(HttpStatus.CONFLICT, "out-of-round",
+            "You were away too long. You play again in the next round.");
+    }
+
+    static RoomException refereeAway() {
+        return new RoomException(HttpStatus.CONFLICT, "referee-away", "Wait until the referee is back.");
+    }
+
+    static RoomException playerCannotReferee() {
+        return new RoomException(HttpStatus.CONFLICT, "player-cannot-referee",
+            "Someone who is playing cannot become the referee.");
+    }
+
     HttpStatus status() {
         return status;
     }
