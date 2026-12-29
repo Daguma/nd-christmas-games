@@ -293,6 +293,31 @@ describe('Song Bingo card', () => {
     expect(announced()).toBe("Eva's bingo call was accepted. The round is over.");
   });
 
+  it('blocks marking and calling, and says why, after too long away (AC31)', async () => {
+    await open({ marks: [0] });
+    await receive({ marks: [0], out: true });
+
+    expect(text('out')).toBe('You were away too long. You play again in the next round.');
+    expect(announced()).toBe('You were away too long. You play again in the next round.');
+    for (const control of [cell(0), cell(1), button('Line'), button('Bingo')]) {
+      expect(control.getAttribute('aria-disabled')).toBe('true');
+      expect(control.getAttribute('aria-describedby')).toBe('out-message');
+      await press(control);
+    }
+    // http.verify() proves nothing was sent.
+  });
+
+  it('lets a player back in with the new card of the next round (AC32)', async () => {
+    await open({ out: true });
+    const fresh = rows.map((row) => row.map((song) => ({ id: song.id + 9, title: `New ${song.title}` })));
+    await receive({ card: fresh, out: false });
+
+    expect(text('out')).toBeUndefined();
+    expect(cell(0).getAttribute('aria-disabled')).toBe('false');
+    await press(cell(0));
+    http.expectOne(`${room}/marks/9`);
+  });
+
   it('animates only when motion is welcome', async () => {
     await open();
 
