@@ -198,4 +198,26 @@ describe('Christmas Song Bingo page', () => {
     expect(page().querySelector('#join-form')).not.toBeNull();
     expect(alert()).toBe('The host left, so the room was closed.');
   });
+
+  async function rejoin(overrides: Parameters<typeof snapshot>[0]) {
+    sessionStorage.setItem('song-bingo.room', 'ABC234');
+    await open();
+    sources[0].emit('snapshot', snapshot(overrides));
+    await harness.fixture.whenStable();
+  }
+
+  it('shows a player their card while a game is on (AC12)', async () => {
+    const card = [0, 1, 2].map((row) => [0, 1, 2].map((i) => ({ id: row * 3 + i, title: `Song ${row * 3 + i + 1}` })));
+    await rejoin({ state: 'ROUND', referee: 'Marta', card, marks: [] });
+
+    expect(page().querySelectorAll('button[aria-pressed]').length).toBe(9);
+    expect(page().textContent).not.toContain('Room code');
+  });
+
+  it('keeps the referee out of the card while a game is on', async () => {
+    await rejoin({ state: 'ROUND', you: { name: 'Marta', host: false }, referee: 'Marta' });
+
+    expect(page().querySelector('button[aria-pressed]')).toBeNull();
+    expect(page().textContent).toContain('The game has started.');
+  });
 });
