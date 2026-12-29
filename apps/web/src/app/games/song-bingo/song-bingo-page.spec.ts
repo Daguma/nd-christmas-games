@@ -214,6 +214,21 @@ describe('Christmas Song Bingo page', () => {
     expect(page().textContent).not.toContain('Room code');
   });
 
+  it('gives the referee the console while a game is on (AC16, AC17)', async () => {
+    const songList = [{ id: 0, title: 'Jingle Bells' }];
+    await rejoin({ state: 'ROUND', you: { name: 'Marta', host: false }, referee: 'Marta', songList });
+
+    expect(page().querySelector('[aria-label="Songs to call"]')?.textContent).toContain('Jingle Bells');
+    expect(page().textContent).not.toContain('Room code');
+  });
+
+  it('offers no way to record a song to anyone else (AC16)', async () => {
+    const card = [0, 1, 2].map((row) => [0, 1, 2].map((i) => ({ id: row * 3 + i, title: `Song ${row * 3 + i + 1}` })));
+    await rejoin({ state: 'ROUND', referee: 'Marta', card, marks: [] });
+
+    expect(page().querySelector('[aria-label="Songs to call"]')).toBeNull();
+  });
+
   it('keeps the referee out of the card while a game is on', async () => {
     await rejoin({ state: 'ROUND', you: { name: 'Marta', host: false }, referee: 'Marta' });
 
