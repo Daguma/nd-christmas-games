@@ -6,8 +6,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 /** What one participant is allowed to see of a room. Tokens never leave the server through it. */
 record RoomView(String code, ParticipantView you, List<ParticipantView> participants, String referee,
-        Room.State state, @JsonInclude(JsonInclude.Include.NON_NULL) List<List<Room.Song>> card,
-        @JsonInclude(JsonInclude.Include.NON_NULL) List<String> songs) {
+        Room.State state, List<Room.Song> drawn, @JsonInclude(JsonInclude.Include.NON_NULL) List<List<Room.Song>> card,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<String> songs,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<Room.Song> songList) {
 
     record ParticipantView(String name, boolean host) {
 
@@ -19,12 +20,15 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
     static RoomView of(Room room, Room.Participant you) {
         // One lock for the whole snapshot: a game must not start halfway through reading it.
         synchronized (room) {
+            // Not in the lobby, where the host can still swap the referee for a player.
+            boolean callsSongs = room.state() != Room.State.LOBBY && room.referee().filter(you::equals).isPresent();
             return new RoomView(room.code(), ParticipantView.of(you),
                 room.participants().stream().map(ParticipantView::of).toList(),
                 room.referee().map(Room.Participant::name).orElse(null),
-                room.state(), room.card(you).map(RoomView::rows).orElse(null),
+                room.state(), room.drawn(), room.card(you).map(RoomView::rows).orElse(null),
                 // Only the host prepares the list; players must not learn it in advance.
-                you.host() ? room.songs() : null);
+                you.host() ? room.songs() : null,
+                callsSongs ? room.numberedSongs() : null);
         }
     }
 

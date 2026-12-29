@@ -92,6 +92,30 @@ class RoomException extends RuntimeException {
             "At least " + minPlayers + " players are needed, besides the referee.");
     }
 
+    static RoomException notReferee() {
+        return new RoomException(HttpStatus.FORBIDDEN, "not-referee", "Only the referee can do that.");
+    }
+
+    static RoomException noRound() {
+        return new RoomException(HttpStatus.CONFLICT, "no-round", "There is no round in progress.");
+    }
+
+    static RoomException songRequired() {
+        return new RoomException(HttpStatus.BAD_REQUEST, "song-required", "Choose a song.");
+    }
+
+    static RoomException songNotFound() {
+        return new RoomException(HttpStatus.NOT_FOUND, "song-not-found", "That song is not on the list.");
+    }
+
+    static RoomException alreadyDrawn() {
+        return new RoomException(HttpStatus.CONFLICT, "already-drawn", "That song has already been drawn.");
+    }
+
+    static RoomException nothingDrawn() {
+        return new RoomException(HttpStatus.CONFLICT, "nothing-drawn", "No song has been drawn yet.");
+    }
+
     HttpStatus status() {
         return status;
     }

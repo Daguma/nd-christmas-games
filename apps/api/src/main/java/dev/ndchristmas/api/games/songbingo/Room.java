@@ -39,6 +39,8 @@ class Room {
     private State state = State.LOBBY;
     /** Card of each player by token; the referee has none. */
     private Map<String, List<Song>> cards = Map.of();
+    /** Songs recorded in this round, oldest first. */
+    private final List<Song> drawn = new ArrayList<>();
 
     Room(String code, String hostName) {
         this.code = code;
@@ -127,12 +129,43 @@ class Room {
         if (players.size() < MIN_PLAYERS) {
             throw RoomException.notEnoughPlayers(MIN_PLAYERS);
         }
-        List<Song> numbered = IntStream.range(0, songs.size()).mapToObj(i -> new Song(i, songs.get(i))).toList();
-        List<List<Song>> dealt = generator.generate(numbered, players.size());
+        List<List<Song>> dealt = generator.generate(numberedSongs(), players.size());
         cards = IntStream.range(0, players.size())
             .boxed()
             .collect(Collectors.toUnmodifiableMap(i -> players.get(i).token(), dealt::get));
         state = State.ROUND;
+    }
+
+    synchronized void draw(Integer songId) {
+        requireOpenDraw();
+        if (songId == null) {
+            throw RoomException.songRequired();
+        }
+        if (songId < 0 || songId >= songs.size()) {
+            throw RoomException.songNotFound();
+        }
+        Song song = new Song(songId, songs.get(songId));
+        if (drawn.contains(song)) {
+            throw RoomException.alreadyDrawn();
+        }
+        drawn.add(song);
+    }
+
+    synchronized void undoLastDraw() {
+        requireOpenDraw();
+        if (drawn.isEmpty()) {
+            throw RoomException.nothingDrawn();
+        }
+        drawn.removeLast();
+    }
+
+    synchronized List<Song> drawn() {
+        return List.copyOf(drawn);
+    }
+
+    /** The list with the ids that cards and draws use. */
+    synchronized List<Song> numberedSongs() {
+        return IntStream.range(0, songs.size()).mapToObj(i -> new Song(i, songs.get(i))).toList();
     }
 
     synchronized State state() {
@@ -146,6 +179,16 @@ class Room {
     private void requireLobby() {
         if (state != State.LOBBY) {
             throw RoomException.gameRunning();
+        }
+    }
+
+    /**
+     * The one gate for changing the drawn songs, recording and undoing alike. A pending call must
+     * also close it (AC37), with its own reason.
+     */
+    private void requireOpenDraw() {
+        if (state != State.ROUND) {
+            throw RoomException.noRound();
         }
     }
 

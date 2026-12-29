@@ -92,7 +92,7 @@ class GameStartTests {
         assertThat(latestSnapshot(luisStream)).doesNotContain("\"songs\"");
         String referees = latestSnapshot(watch(family.rita()));
         assertThat(state(referees)).isEqualTo("ROUND");
-        assertThat(referees).doesNotContain("\"card\"", "\"songs\"", "Song ");
+        assertThat(referees).doesNotContain("\"card\"", "\"songs\"");
     }
 
     @Test
