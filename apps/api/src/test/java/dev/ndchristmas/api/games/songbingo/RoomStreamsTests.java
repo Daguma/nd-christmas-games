@@ -24,7 +24,7 @@ class RoomStreamsTests {
     }
 
     private final RoomStreams streams = new RoomStreams();
-    private final Room room = new Room("ABCDEF", "Ana");
+    private final Room room = new Room("ABCDEF", "Ana", new FakeTasks(), changed -> { });
 
     @Test
     void aLostConnectionIsDroppedWithoutAffectingTheOthers() {
