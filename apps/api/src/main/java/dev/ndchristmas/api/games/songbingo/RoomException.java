@@ -74,6 +74,14 @@ class RoomException extends RuntimeException {
         return new RoomException(HttpStatus.CONFLICT, "game-running", "Wait until the game has finished.");
     }
 
+    static RoomException roundNotOver() {
+        return new RoomException(HttpStatus.CONFLICT, "round-not-over", "There is no finished round to follow.");
+    }
+
+    static RoomException noGame() {
+        return new RoomException(HttpStatus.CONFLICT, "no-game", "There is no game to finish.");
+    }
+
     static RoomException songsMissing() {
         return new RoomException(HttpStatus.CONFLICT, "songs-missing", "Create a song list first.");
     }

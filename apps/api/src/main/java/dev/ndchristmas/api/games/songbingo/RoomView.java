@@ -9,6 +9,7 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
         Room.State state, List<Room.Song> drawn, @JsonInclude(JsonInclude.Include.NON_NULL) List<List<Room.Song>> card,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<String> songs,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<Room.Song> songList, List<CallQueue.Win> wins,
+        List<Scoreboard.Score> scoreboard,
         @JsonInclude(JsonInclude.Include.NON_NULL) CallView call,
         @JsonInclude(JsonInclude.Include.NON_NULL) CallQueue.Resolved lastCall,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<Integer> marks,
@@ -46,6 +47,7 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
                 // Only the host prepares the list; players must not learn it in advance.
                 you.host() ? room.songs() : null,
                 callsSongs ? room.numberedSongs() : null, room.wins(),
+                room.scoreboard(),
                 room.currentCall().map(call -> CallView.of(call, referee)).orElse(null),
                 room.lastCall().orElse(null),
                 plays ? room.marks(you) : null, plays ? room.isPenalised(you) : null);
