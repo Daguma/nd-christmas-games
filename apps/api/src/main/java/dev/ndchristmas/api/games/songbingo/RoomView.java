@@ -8,7 +8,22 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 record RoomView(String code, ParticipantView you, List<ParticipantView> participants, String referee,
         Room.State state, List<Room.Song> drawn, @JsonInclude(JsonInclude.Include.NON_NULL) List<List<Room.Song>> card,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<String> songs,
-        @JsonInclude(JsonInclude.Include.NON_NULL) List<Room.Song> songList) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<Room.Song> songList, List<CallQueue.Win> wins,
+        @JsonInclude(JsonInclude.Include.NON_NULL) CallView call,
+        @JsonInclude(JsonInclude.Include.NON_NULL) CallQueue.Resolved lastCall,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<Integer> marks,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean penalised) {
+
+    /** The call being checked. Only the referee gets the songs and the verdict. */
+    record CallView(int id, String player, CallQueue.Kind kind,
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<CallQueue.CalledSong> songs,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean valid) {
+
+        static CallView of(CallQueue.Call call, boolean referee) {
+            return new CallView(call.id(), call.caller().name(), call.kind(), referee ? call.songs() : null,
+                referee ? call.valid() : null);
+        }
+    }
 
     record ParticipantView(String name, boolean host) {
 
@@ -21,14 +36,19 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
         // One lock for the whole snapshot: a game must not start halfway through reading it.
         synchronized (room) {
             // Not in the lobby, where the host can still swap the referee for a player.
-            boolean callsSongs = room.state() != Room.State.LOBBY && room.referee().filter(you::equals).isPresent();
+            boolean referee = room.referee().filter(you::equals).isPresent();
+            boolean callsSongs = room.state() != Room.State.LOBBY && referee;
+            boolean plays = room.card(you).isPresent();
             return new RoomView(room.code(), ParticipantView.of(you),
                 room.participants().stream().map(ParticipantView::of).toList(),
                 room.referee().map(Room.Participant::name).orElse(null),
                 room.state(), room.drawn(), room.card(you).map(RoomView::rows).orElse(null),
                 // Only the host prepares the list; players must not learn it in advance.
                 you.host() ? room.songs() : null,
-                callsSongs ? room.numberedSongs() : null);
+                callsSongs ? room.numberedSongs() : null, room.wins(),
+                room.currentCall().map(call -> CallView.of(call, referee)).orElse(null),
+                room.lastCall().orElse(null),
+                plays ? room.marks(you) : null, plays ? room.isPenalised(you) : null);
         }
     }
 
