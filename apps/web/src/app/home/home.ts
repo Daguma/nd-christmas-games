@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GameCatalogService, GameSummary } from '../games/game-catalog.service';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
+  imports: [RouterLink],
   selector: 'xg-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Custom elements are inline by default; the page content needs a block box.
@@ -29,9 +31,14 @@ type LoadState = 'loading' | 'ready' | 'error';
             aria-label="Minigames"
           >
             @for (game of games(); track game.id) {
-              <li class="rounded-2xl border-2 border-border bg-surface px-5 py-4">
-                <h2 class="mb-2 text-card-title font-bold">{{ game.title }}</h2>
-                <p>{{ game.minPlayers }}–{{ game.maxPlayers }} players</p>
+              <li class="relative rounded-2xl border-2 border-border bg-surface px-5 py-4">
+                <h2 class="mb-2 text-card-title font-bold">
+                  <!-- The link stretches over the card, so the whole card can be tapped. -->
+                  <a class="underline after:absolute after:inset-0" [routerLink]="['/games', game.slug]">{{ game.title }}</a>
+                </h2>
+                <p>
+                  {{ game.maxPlayers === null ? game.minPlayers + '+' : game.minPlayers + '–' + game.maxPlayers }} players
+                </p>
               </li>
             }
           </ul>

@@ -115,6 +115,48 @@ class RoomControllerTests {
         guess("10.9.9.9").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.reason").value("too-many-attempts"));
     }
 
+    @Test
+    void aPhonesWrongCodesNeverBlockAnotherPhoneBehindTheProxy() throws Exception {
+        String code = codeOf(create("Ana"));
+        for (int i = 0; i < 30; i++) {
+            proxied("127.0.0.1", "192.168.1.20", "ZZZZZZ", "Luis").andExpect(status().isNotFound());
+        }
+
+        proxied("127.0.0.1", "192.168.1.20", code, "Luis").andExpect(status().isTooManyRequests());
+        proxied("127.0.0.1", "192.168.1.21", code, "Marta").andExpect(status().isCreated());
+        proxied("0:0:0:0:0:0:0:1", "192.168.1.22", code, "Eva").andExpect(status().isCreated());
+    }
+
+    @Test
+    void aPhoneCannotDodgeTheThrottleByNamingItsOwnAddress() throws Exception {
+        // The proxy appends the real address after whatever the phone sent.
+        for (int i = 0; i < 30; i++) {
+            proxied("::1", "10.0.0." + i + ", 192.168.1.30", "ZZZZZZ", "Luis").andExpect(status().isNotFound());
+        }
+
+        proxied("::1", "10.0.1.1, 192.168.1.30", "ZZZZZZ", "Luis").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void theForwardedAddressIsIgnoredUnlessTheProxyRunsOnThisComputer() throws Exception {
+        for (int i = 0; i < 30; i++) {
+            proxied("192.168.1.40", "10.0.2." + i, "ZZZZZZ", "Luis").andExpect(status().isNotFound());
+        }
+
+        proxied("192.168.1.40", "10.0.3.1", "ZZZZZZ", "Luis").andExpect(status().isTooManyRequests());
+    }
+
+    private ResultActions proxied(String remote, String forwardedFor, String code, String name) throws Exception {
+        return mockMvc.perform(post(ROOMS + "/" + code + "/participants")
+            .with(request -> {
+                request.setRemoteAddr(remote);
+                return request;
+            })
+            .header("X-Forwarded-For", forwardedFor)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":\"" + name + "\"}"));
+    }
+
     private ResultActions guess(String address) throws Exception {
         return mockMvc.perform(post(ROOMS + "/ZZZZZZ/participants")
             .with(request -> {

@@ -23,11 +23,11 @@ tools/
 - App shell with skip link and `header`/`main`/`footer` landmarks; light and dark themes; respects reduced motion.
 - Styling with [Tailwind CSS](https://tailwindcss.com) v4 utilities; theme tokens live in `apps/web/src/styles.css` and PostCSS is configured in `apps/web/.postcssrc.json`.
 - Mobile-first CSS grid that adapts from phones to desktops.
-- In development, `/api` is proxied to `http://localhost:8080` (`apps/web/proxy.conf.json`).
+- In development, `/api` is proxied to `http://localhost:8080` (`apps/web/proxy.conf.json`), passing the client's address in `X-Forwarded-For`. `npx nx serve web --configuration=lan` serves it to the home network.
 
 ## API (`apps/api`)
 
-- `GET /api/games` returns the minigame catalog (`GameSummary`: `id`, `slug`, `title`, `minPlayers`, `maxPlayers`).
+- `GET /api/games` returns the minigame catalog (`GameSummary`: `id`, `slug`, `title`, `minPlayers`, `maxPlayers`, which is `null` when a game has no maximum).
 - `GET /actuator/health` for health checks.
 
 ## Minigame identity

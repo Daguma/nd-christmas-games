@@ -8,7 +8,8 @@ export interface GameSummary {
   slug: string;
   title: string;
   minPlayers: number;
-  maxPlayers: number;
+  /** `null` when the game has no maximum. */
+  maxPlayers: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
