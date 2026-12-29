@@ -45,7 +45,7 @@ class CallQueueTests {
         time.advance(5_000);
 
         // The line was noticed too, and both are checked in order.
-        assertThat(calls.confirm(1)).contains(new CallQueue.Win("Luis", Kind.LINE));
+        assertThat(calls.confirm(1)).contains(new CallQueue.Win("Luis", Kind.LINE, List.of(0, 1, 2)));
         assertThat(calls.current()).hasValueSatisfying(call -> assertThat(call.kind()).isEqualTo(Kind.BINGO));
     }
 
@@ -152,7 +152,7 @@ class CallQueueTests {
             assertThat(call.valid()).isTrue();
             assertThat(call.songs()).extracting(CallQueue.CalledSong::id).containsExactly(6, 7, 8);
         });
-        assertThat(calls.confirm(1)).contains(new CallQueue.Win("Luis", Kind.LINE));
+        assertThat(calls.confirm(1)).contains(new CallQueue.Win("Luis", Kind.LINE, List.of(6, 7, 8)));
     }
 
     @Test
@@ -177,7 +177,7 @@ class CallQueueTests {
         assertThat(calls.current()).hasValueSatisfying(call -> assertThat(call.kind()).isEqualTo(Kind.BINGO));
         assertThatThrownBy(() -> calls.call(MARTA, Kind.LINE, CARD, Set.of(0, 1, 2), CARD))
             .hasMessageContaining("already been won");
-        assertThat(calls.confirm(3)).contains(new CallQueue.Win("Marta", Kind.BINGO));
+        assertThat(calls.confirm(3)).contains(new CallQueue.Win("Marta", Kind.BINGO, List.of(0, 1, 2, 3, 4, 5, 6, 7, 8)));
         assertThat(calls.isEmpty()).isTrue();
     }
 
@@ -185,7 +185,7 @@ class CallQueueTests {
     void aNewRoundForgetsTheCallsButNeverReusesAnId() {
         calls.call(LUIS, Kind.LINE, CARD, Set.of(0, 1, 2), List.of());
         calls.confirm(1);
-        assertThat(calls.lastResolved()).contains(new CallQueue.Resolved(1, "Luis", Kind.LINE, false));
+        assertThat(calls.lastResolved()).contains(new CallQueue.Resolved(1, "Luis", Kind.LINE, false, List.of(0, 1, 2)));
         calls.call(MARTA, Kind.LINE, CARD, Set.of(0, 1, 2), CARD);
 
         calls.newRound();

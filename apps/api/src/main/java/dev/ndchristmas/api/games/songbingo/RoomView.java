@@ -14,6 +14,7 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
         @JsonInclude(JsonInclude.Include.NON_NULL) CallQueue.Resolved lastCall,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<Integer> marks,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean penalised,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean ownCallPending,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean out,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean refereeAway) {
 
@@ -53,6 +54,7 @@ record RoomView(String code, ParticipantView you, List<ParticipantView> particip
                 room.currentCall().map(call -> CallView.of(call, referee)).orElse(null),
                 room.lastCall().orElse(null),
                 plays ? room.marks(you) : null, plays ? room.isPenalised(you) : null,
+                plays ? room.isCallPending(you) : null,
                 plays ? room.isOut(you) : null,
                 room.state() != Room.State.LOBBY ? room.isRefereeAway() : null);
         }

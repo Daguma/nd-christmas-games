@@ -47,10 +47,12 @@ class CallQueue {
         private boolean over;
     }
 
-    record Win(String player, Kind kind) {
+    /** {@code songs} are the ids of the row, or card, that won. */
+    record Win(String player, Kind kind, List<Integer> songs) {
     }
 
-    record Resolved(int id, String player, Kind kind, boolean accepted) {
+    /** {@code songs} are the ids of the row, or card, that was claimed. */
+    record Resolved(int id, String player, Kind kind, boolean accepted, List<Integer> songs) {
     }
 
     private final List<Call> pending = new ArrayList<>();
@@ -177,7 +179,8 @@ class CallQueue {
             throw RoomException.staleCall();
         }
         Call call = pending.removeFirst();
-        lastResolved = new Resolved(call.id(), call.caller().name(), call.kind(), call.valid());
+        List<Integer> songs = call.songs().stream().map(CalledSong::id).toList();
+        lastResolved = new Resolved(call.id(), call.caller().name(), call.kind(), call.valid(), songs);
         if (!call.valid()) {
             penalised.add(call.caller());
             rejected.addAll(call.claimed());
@@ -190,7 +193,7 @@ class CallQueue {
         } else {
             pending.removeIf(other -> other.kind() == Kind.LINE);
         }
-        return Optional.of(new Win(call.caller().name(), call.kind()));
+        return Optional.of(new Win(call.caller().name(), call.kind(), songs));
     }
 
     Optional<Call> current() {

@@ -14,8 +14,8 @@ class ScoreboardTests {
 
     @Test
     void addsOnePointPerLineAndThreePerBingoHighestFirst() {
-        List<Win> wins = List.of(new Win("Luis", Kind.LINE), new Win("Marta", Kind.BINGO),
-            new Win("Luis", Kind.LINE), new Win("Ana", Kind.LINE), new Win("Ana", Kind.BINGO));
+        List<Win> wins = List.of(new Win("Luis", Kind.LINE, List.of()), new Win("Marta", Kind.BINGO, List.of()),
+            new Win("Luis", Kind.LINE, List.of()), new Win("Ana", Kind.LINE, List.of()), new Win("Ana", Kind.BINGO, List.of()));
 
         assertThat(Scoreboard.of(List.of("Luis", "Marta", "Ana", "Eva"), wins)).containsExactly(
             new Score("Ana", 1, 1, 4), new Score("Marta", 0, 1, 3), new Score("Luis", 2, 0, 2),

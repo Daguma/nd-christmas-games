@@ -377,6 +377,11 @@ class Room {
         return calls.lastResolved();
     }
 
+    /** Whether any call of this player is queued or being checked. */
+    synchronized boolean isCallPending(Participant player) {
+        return calls.isPending(player);
+    }
+
     synchronized boolean isPenalised(Participant player) {
         return calls.isPenalised(player);
     }
